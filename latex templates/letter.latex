@@ -282,6 +282,55 @@ BoldItalicFont  = ABCDiatypeMono-MediumItalic.otf]
 \makeatother
 
 %----------------------------------------------------------------------------------------
+% INVOICE ITEMS % (YAML "items": qty, text, price, amount; amount = qty x price if not given)
+\usepackage{luacode}
+\begin{luacode*}
+invoice = { sum = 0, sep = "’" }
+
+local function num(s)
+  if not s then return nil end
+  s = s:gsub("’", ""):gsub("[',%s]", "")
+  local n = s:match("^%-?%d+%.?%d*")
+  return n and tonumber(n)
+end
+
+function invoice.fmt(n)
+  local s = string.format("%.2f", n)
+  local sign, digits, cents = s:match("^(%-?)(%d+)%.(%d+)$$") -- $$: literal dollar in a Pandoc template
+  local head = (#digits - 1) % 3 + 1
+  local out = digits:sub(1, head)
+  for i = head + 1, #digits, 3 do
+    out = out .. invoice.sep .. digits:sub(i, i + 2)
+  end
+  return sign .. out .. "." .. cents
+end
+
+function invoice.item(qty, price, amount)
+  local q, p, a = num(qty), num(price), num(amount)
+  if not a and q and p then a = q * p end
+  if a then invoice.sum = invoice.sum + a end
+  invoice.price = p and invoice.fmt(p) or nil
+  invoice.amount = a and invoice.fmt(a) or ""
+end
+
+function invoice.vat(rate)
+  local r = num(rate) or 0
+  invoice.vatamount = invoice.sum * r / 100
+  return invoice.vatamount
+end
+\end{luacode*}
+\AtBeginDocument{\IfLanguageName{english}{\directlua{invoice.sep = ","}}{}}
+\newcommand{\invoicecurrency}{$if(currency)$$currency$$else$CHF$endif$}
+
+% \invoiceitem{quantity}{text}{price}{amount}
+\newcommand{\invoiceitem}[4]{%
+  \directlua{invoice.item("\luaescapestring{\detokenize{#1}}", "\luaescapestring{\detokenize{#3}}", "\luaescapestring{\detokenize{#4}}")}%
+  #2 & #1
+    & \directlua{if invoice.price then tex.sprint(invoice.price) else tex.sprint(-2, "") end}\ifx\relax#3\relax\else\directlua{if not invoice.price then tex.sprint("\luaescapestring{\detokenize{#3}}") end}\fi
+    & \directlua{tex.sprint(invoice.amount)} \\
+}
+
+%----------------------------------------------------------------------------------------
 
 \begin{document}
 
@@ -308,7 +357,7 @@ $endif$
 	\begin{shadedpar}
 		{$title$}
 		\hfill
-		\fontsize{7}{9}\info\selectfont{$date$} \\
+		\fontsize{7}{9}\info\selectfont{$date$$if(reference)$, $reference$$endif$} \\
 	\end{shadedpar}
 	\vspace{1\baselineskip}
 
@@ -337,6 +386,33 @@ $if(cv)$
     \includegraphics[height=50mm, width=40mm, clip, keepaspectratio, max width=\linewidth]{\portraitpath}
     \end{minipage}%
 \fi\fi
+$endif$
+
+%----------------------------------------------------------------------------------------
+%	INVOICE ITEMS
+%----------------------------------------------------------------------------------------
+$if(items)$
+\begin{longtable}[l]{@{}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-58mm-6\tabcolsep\relax}>{\raggedright\arraybackslash}p{18mm}>{\raggedleft\arraybackslash}p{20mm}>{\raggedleft\arraybackslash}p{20mm}@{}}
+\toprule
+\IfLanguageName{english}{Description}{Beschreibung} & \IfLanguageName{english}{Qty}{Anzahl} & \IfLanguageName{english}{Price}{Preis} \invoicecurrency & Total \invoicecurrency \\
+\midrule
+\endhead
+$for(items)$
+\invoiceitem{$items.qty$}{$items.text$}{$items.price$}{$items.amount$}
+$endfor$
+\midrule
+$if(vat)$
+\IfLanguageName{english}{Subtotal}{Zwischentotal} & & & \directlua{tex.sprint(invoice.fmt(invoice.sum))} \\
+$if(vat-label)$$vat-label$$else$\IfLanguageName{english}{VAT}{MWST}$endif$ $vat$\,\% & & & \directlua{tex.sprint(invoice.fmt(invoice.vat("\luaescapestring{\detokenize{$vat$}}")))} \\
+Total \invoicecurrency & & & \directlua{tex.sprint(invoice.fmt(invoice.sum + invoice.vatamount))} \\
+$else$
+Total \invoicecurrency & & & \directlua{tex.sprint(invoice.fmt(invoice.sum))} \\
+$endif$
+\bottomrule
+\end{longtable}
+$if(terms)$
+{\fontsize{9}{10}\info\selectfont $terms$\par}
+$endif$
 $endif$
 
 %----------------------------------------------------------------------------------------

@@ -1,0 +1,374 @@
+\documentclass[$if(fontsize)$$fontsize$$else$10pt$endif$,$if(lang)$$babel-lang$,$endif$a4paper]{article}
+
+% Letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955).
+% Everything sits on one grid of vertical lines (mm from the left page edge):
+%   10 | 40 | 53 | 122 | 146 | 167 | 200
+% 40, 53, 146 and 167 are the column rules of the invoice table. Letter text runs from
+% 40 to 146, invoice text from 53 to 146. The addressee starts at 40 (left window),
+% sender and title at 122.
+%
+% Window envelope C5/6 (229 x 114mm), window on the left: 100 x 45mm, 20mm from the left
+% and 15mm from the bottom edge. The A4 sheet is folded in thirds (99mm) and can slide
+% up to 19mm sideways and 15mm up and down in the envelope; the area that stays in the
+% window in every position is 20-101mm from the left and 54-84mm from the top. The
+% address is set within it, 5mm clear of the edges: 41.5-96mm, 56-84mm.
+
+% PACKAGES %
+\usepackage{babel}
+\usepackage{iflang}
+\usepackage{etoolbox} % programming facilities
+\usepackage{geometry} % page layout
+\usepackage{xcolor} % custom colors
+\usepackage{microtype} % advanced hyphenation and protrusion
+\usepackage{ragged2e}
+\usepackage{fontspec} % allow custom fonts
+\usepackage{luaotfload} % opentype custom fonts
+\usepackage{luacode} % invoice calculation
+\usepackage{eso-pic} % absolute positioning of the letterhead and the grid
+\usepackage{enumitem} % lists
+\usepackage[bottom]{footmisc} % footnotes at the foot of the page
+\usepackage{longtable} % tables
+\usepackage{booktabs} % tables+
+\usepackage{array} % used for tables
+\usepackage{calc}
+\usepackage{graphicx} % For including images
+\usepackage{lastpage} % use for folio (all pages)
+\usepackage{url}
+\usepackage[hidelinks]{hyperref} % cross-referencing commands
+
+% input user variables information %
+  % either inside input directory:
+$if(custom_author)$
+\input{user_variables_definition}
+  % or inside pandoc/templates directory:
+$else$
+\input{\string~/.pandoc/templates/user_variables_definition.tex}%Mac
+%\input{\string~/AppData/Roaming/pandoc/templates/user_variables_definition.tex}%Windows
+$endif$
+  % or inside local tex directory:
+%\usepackage{user_variables_definition}
+\providecommand{\printifset}[2]{\ifdefined#1\ifx#1\empty\else#2\fi\fi}
+
+% Page layout %
+% All text sits on one baseline grid of 13pt, anchored at the invoice table head on page 1
+% (104mm). On later pages invoices start 16 lines above it (30.90mm, the table head 5mm
+% below the rule at 25.90mm, as on page 1), letters 15 lines above it (35.47mm, 9.57mm
+% below the rule, as the text below the title rule on page 1). Page 1 starts below the
+% title rule (see \firstpagestart). The text area is a whole number of lines high, so footnotes,
+% set from the bottom, fall on the same grid: last line 34 lines below 104mm (259.35mm).
+\geometry{
+    a4paper, % Paper size
+    top=$if(invoice)$27.698mm$else$32.267mm$endif$, % 104mm - 16 (15) x 13pt - \topskip (9.1pt)
+    % Letter: text from the quantity column, invoice: from the description column (rule plus 1.5mm inset)
+    left=$if(invoice)$54.5mm$else$41.5mm$endif$,
+    right=65.5mm, % Text column ends 1.5mm before the rule at 146mm
+    textheight=$if(invoice)$659.1pt$else$646.1pt$endif$, % \topskip + 50 (49) x 13pt, ends above the bottom rule at 265mm
+    headheight=0mm, headsep=0mm, footskip=0mm,
+    % Uncomment for debugging purposes
+    %showframe
+}
+\pagestyle{empty}
+
+% custom fonts set %
+\setmainfont[
+%Path = \fontpath,
+Numbers = {Lining,Monospaced},
+ItalicFont = Gerstner Programm Regular Italic.otf,
+BoldFont = Gerstner Programm Bold.otf,
+BoldItalicFont = Gerstner Programm Bold Italic.otf]
+{Gerstner Programm Regular.otf}
+
+% COLORS %
+\definecolor{programmblack}{HTML}{1A1A1A}
+\color{programmblack}
+
+% TYPE % (one size for everything, bold for emphasis)
+% the baseline grid: one line = 13pt
+\newlength{\programmline}
+\setlength{\programmline}{13pt}
+\newcommand{\programmsize}{\fontsize{9.5}{\programmline}\selectfont
+  \setlength{\normalbaselineskip}{\programmline}} % also used in table cells
+\newcommand{\programmtitle}{\programmsize\bfseries} % title and sender name: body size, bold
+\AtBeginDocument{\programmsize}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{13pt} % one empty line
+\setlength{\emergencystretch}{3em}
+\clubpenalty=10000 % no single lines at the top or bottom of a page
+\widowpenalty=10000
+\raggedright
+\setlength{\topskip}{9.1pt} % = strut height (.7 x 13pt), so text and table rows start alike
+
+% Rules
+\newlength{\programmrule}
+\setlength{\programmrule}{0.5pt}
+
+% LANGUAGE % \progde{german}{english}
+\newcommand{\progde}[2]{%
+  \IfLanguageName{ngerman}{#1}{%
+  \IfLanguageName{german}{#1}{%
+  \IfLanguageName{swissgerman}{#1}{%
+  \IfLanguageName{nswissgerman}{#1}{#2}}}}}
+
+% HEADINGS %
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\bfseries}{}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\bfseries}{}{0pt}{}
+% on the grid: one empty line above (titlesec adds \parskip), none below
+\titlespacing*{\section}{0pt}{0pt}{-\parskip}
+\titlespacing*{\subsection}{0pt}{0pt}{-\parskip}
+\titlespacing*{\subsubsection}{0pt}{0pt}{-\parskip}
+
+% LISTS %
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% label at 40mm (+1.5mm inset), text on the rule at 53mm (+1.5mm), like the invoice columns
+\setlist{leftmargin=$if(invoice)$0mm$else$13mm$endif$, labelindent=0pt, labelwidth=13mm, labelsep=0pt, align=left, topsep=0pt, partopsep=0pt, itemsep=0pt}
+
+% TABLES in the body %
+\setlength\heavyrulewidth{\programmrule}
+\setlength\lightrulewidth{\programmrule}
+\newcounter{none} % for longtables without a caption label
+
+% FOOTNOTES % 8pt on the 13pt grid, no rule, at least one empty line above;
+% number at 40mm (+1.5mm inset), text on the rule at 53mm (+1.5mm), like lists
+\makeatletter
+\renewcommand{\footnotesize}{\fontsize{8}{\programmline}\selectfont}
+\setlength{\footnotesep}{.7\programmline} % first line of each footnote one grid line below the last
+\setlength{\skip\footins}{\programmline}
+\renewcommand{\footnoterule}{}
+\long\def\@makefntext#1{%
+  \raggedright % before \leftskip, which it resets
+  \leftskip $if(invoice)$0mm$else$13mm$endif$
+  \noindent
+  \llap{\makebox[13mm][l]{\@thefnmark}}%
+  #1%
+}
+\makeatother
+
+%----------------------------------------------------------------------------------------
+% POSITIONING % \at{x}{y}{content}: x, y in mm from the upper left page corner,
+% y is the baseline of the first line ([t] boxes) or of the last line ([b] boxes)
+\newcommand{\at}[3]{\put(#1,-#2){#3}}
+\newcommand{\hrulefrom}[3]{\put(#1,-#3){\rule{\dimexpr#2mm-#1mm\relax}{\programmrule}}} % x1, x2, y
+\newcommand{\vrulefrom}[3]{\put(#1,-#3){\rule{\programmrule}{\dimexpr#3mm-#2mm\relax}}} % x, y1, y2
+
+% Letterhead (page 1): sender on the right
+\newcommand{\programmletterhead}{%
+$if(label)$
+  \at{82}{12.5}{\parbox[t]{38mm}{\raggedleft\bfseries $label$}}%
+$endif$
+  \at{122}{12.5}{\parbox[t]{43mm}{\raggedright\programmtitle
+    \printifset{\name}{\name}}}%
+  \at{122}{44.6}{\parbox[b]{43mm}{\raggedright % last line 7 lines (7 x 13pt) below the name
+    \printifset{\street}{\street\\}%
+    \printifset{\zipcode}{\zipcode\nobreakspace}\printifset{\city}{\city}}}%
+  \at{167}{12.5}{\parbox[t]{33mm}{\RaggedRight
+    \printifset{\institution}{\institution\\}%
+    \printifset{\department}{\department}}}%
+  \at{167}{44.6}{\parbox[b]{33mm}{\raggedright
+    \printifset{\phone}{\phone\\}%
+    \printifset{\email}{\email\\}%
+    \printifset{\webpage}{\webpage}}}%
+}
+
+% Reference and date (labels right-aligned against the rule at 40mm), last line on the title baseline
+\newcommand{\programmreferences}{%
+  \at{10}{94}{%
+    \begin{tabular}[b]{@{}>{\raggedleft\arraybackslash}p{28mm}@{\hspace{3.5mm}}>{\raggedright\arraybackslash}p{78mm}@{}}
+$if(reference)$
+      \progde{Referenz}{Reference} & $reference$ \\
+$endif$
+$if(date)$
+      \progde{\ifdefined\city\ifx\city\empty Datum\else\city, den\fi\else Datum\fi}{Date} & $date$ \\
+$endif$
+    \end{tabular}}%
+}
+
+% Addressee in the left window (see the top of this file): 10pt, regular, flush left,
+% no empty lines, at most 6 lines including a mention such as "Einschreiben".
+\newcommand{\programmaddressee}{%
+$if(to)$
+  \at{41.5}{58.5}{\parbox[t]{54.5mm}{\fontsize{10}{13}\selectfont\raggedright $to$}}%
+$endif$
+}
+
+% Title, set on the rule at 122mm
+\newcommand{\programmtitleblock}{%
+  \at{122}{94}{\parbox[b]{78mm}{\raggedright\programmtitle $title$}}%
+}
+
+% Footer (page 1 of an invoice): bank account and terms of payment
+\newcommand{\programmfooter}{%
+$if(invoice)$
+  \at{54.5}{274}{\parbox[t]{60mm}{\raggedright
+    \printifset{\bankaccount}{\bankaccount}}}%
+  \at{122}{274}{\parbox[t]{78mm}{\raggedright
+    $if(terms)$$terms$$else$\progde{Zahlbar innert 30 Tagen ohne Abzug.}{Payable within 30 days without deduction.}$endif$}}%
+$endif$
+}
+
+% Header of subsequent pages
+\newcommand{\programmcontinuation}{% name in the same place and style as on page 1
+  \at{122}{12.5}{\parbox[t]{43mm}{\raggedright\programmtitle\printifset{\name}{\name}}}%
+  \at{167}{12.5}{\parbox[t]{33mm}{\raggedright $title$\\\thepage\,/\,\pageref{LastPage}}}%
+}
+
+% Fold mark for the second fold (the rule under the title lies on the first fold at 99mm)
+\newcommand{\programmfoldmark}{\hrulefrom{0}{3}{198}}
+
+% Grid: the full-width rule under the title, for invoices the column rules and the bottom rule
+\newcommand{\programmgrid}[1]{% #1: y of the top rule
+  \hrulefrom{0}{210}{#1}%
+$if(invoice)$
+  \vrulefrom{40}{#1}{265}%
+  \vrulefrom{53}{#1}{265}%
+  \vrulefrom{146}{#1}{265}%
+  \vrulefrom{167}{#1}{265}%
+  \hrulefrom{0}{210}{265}%
+$endif$
+}
+
+\AddToShipoutPictureBG{%
+  \setlength{\unitlength}{1mm}%
+  \AtPageUpperLeft{\programmsize\hyphenpenalty=10000\exhyphenpenalty=10000
+    \ifnum\value{page}=1
+      \programmletterhead
+      \programmreferences
+      \programmaddressee
+      \programmtitleblock
+      \programmfooter
+      \programmfoldmark
+      \programmgrid{99}%
+    \else
+      \programmcontinuation
+      \programmgrid{25.9}% 5mm above the first invoice baseline, as on page 1
+    \fi}%
+}
+
+% Space above the text on page 1, in grid lines below the first baseline of later pages:
+% letter text 16 lines (108.57mm), invoice table head 16 lines (104mm).
+% (\vspace* sits \topskip below the top margin and is followed by \parskip and \baselineskip
+% before a paragraph, by the strut height before a table)
+\newcommand{\firstpagestart}[1]{\vspace*{\dimexpr#1\programmline-\parskip-\baselineskip\relax}}
+\newcommand{\firstpagestarttable}[1]{\vspace*{\dimexpr#1\programmline-.7\baselineskip\relax}}
+
+%----------------------------------------------------------------------------------------
+% INVOICE %
+% Columns match the rules at 40, 53, 146 and 167mm; the table starts at 10mm
+% (44.5mm left of the text column) and ends at 200mm (55.5mm right of it).
+\begin{luacode*}
+invoice = { sum = 0, sep = "’" }
+
+local function num(s)
+  if not s then return nil end
+  s = s:gsub("’", ""):gsub("[',%s]", "")
+  local n = s:match("^%-?%d+%.?%d*")
+  return n and tonumber(n)
+end
+
+function invoice.fmt(n)
+  local s = string.format("%.2f", n)
+  local sign, digits, cents = s:match("^(%-?)(%d+)%.(%d+)$$") -- $$: literal dollar in a Pandoc template
+  local head = (#digits - 1) % 3 + 1
+  local out = digits:sub(1, head)
+  for i = head + 1, #digits, 3 do
+    out = out .. invoice.sep .. digits:sub(i, i + 2)
+  end
+  return sign .. out .. "." .. cents
+end
+
+function invoice.item(qty, price, amount)
+  local q, p, a = num(qty), num(price), num(amount)
+  if not a and q and p then a = q * p end
+  if a then invoice.sum = invoice.sum + a end
+  invoice.price = p and invoice.fmt(p) or nil
+  invoice.amount = a and invoice.fmt(a) or ""
+end
+
+function invoice.vat(rate)
+  local r = num(rate) or 0
+  invoice.vatamount = invoice.sum * r / 100
+  return invoice.vatamount
+end
+\end{luacode*}
+
+\newcommand{\progcurrency}{$if(currency)$$currency$$else$CHF$endif$}
+\AtBeginDocument{\progde{}{\directlua{invoice.sep = ","}}}
+
+\newenvironment{invoicetable}{%
+  \setlength{\LTleft}{-44.5mm}%
+  \setlength{\LTright}{-55.5mm}%
+  \setlength{\LTpre}{0pt}%
+  \setlength{\LTpost}{0pt}%
+  \setlength{\tabcolsep}{0pt}%
+  \renewcommand{\arraystretch}{1}% rows on the baseline grid (\baselineskip is 0pt inside tables)
+  \begin{longtable}{%
+    @{}>{\raggedleft\arraybackslash}p{28mm}@{\hspace{2mm}}% 10-40
+    @{\hspace{1.5mm}}>{\raggedright\arraybackslash}p{11.5mm}% 40-53
+    @{\hspace{1.5mm}}>{\raggedright\arraybackslash}p{90mm}@{\hspace{1.5mm}}% 53-146
+    @{\hspace{1.5mm}}>{\raggedleft\arraybackslash}p{17.5mm}@{\hspace{2mm}}% 146-167
+    @{\hspace{1.5mm}}>{\raggedleft\arraybackslash}p{29.5mm}@{\hspace{2mm}}% 167-200
+  }
+  \invoicehead & \progde{Anzahl}{Qty} & \progde{betrifft}{Description}
+    & \multicolumn{1}{@{\hspace{1.5mm}}l}{\progde{à}{per} \progcurrency}
+    & \multicolumn{1}{@{\hspace{1.5mm}}l}{\progde{total}{Total} \progcurrency} \\
+  \noalign{\vskip\programmline}% one empty line
+  \endhead
+}{%
+  \end{longtable}%
+}
+\newcommand{\invoicehead}{}
+
+% \invoiceitem{quantity}{text}{price}{amount}: amount = quantity x price if left empty.
+% The first column (10-40mm) stays empty, as on the original form. Every line, within and
+% between items, is one \programmline apart.
+\newcommand{\invoiceitem}[4]{%
+  \directlua{invoice.item("\luaescapestring{\detokenize{#1}}", "\luaescapestring{\detokenize{#3}}", "\luaescapestring{\detokenize{#4}}")}%
+  & #1 & #2
+    & \directlua{if invoice.price then tex.sprint(invoice.price) else tex.sprint(-2, "") end}\ifx\relax#3\relax\else\directlua{if not invoice.price then tex.sprint("\luaescapestring{\detokenize{#3}}") end}\fi
+    & \directlua{tex.sprint(invoice.amount)} \\
+}
+
+% Sum lines below the items, after one empty line
+\newcommand{\invoicesumrule}{%
+  \noalign{\vskip\programmline}%
+}
+\newcommand{\invoicesum}[2]{% label, amount
+  & & #1 & & #2 \\
+}
+\newcommand{\invoicetotal}{%
+  \invoicesumrule
+$if(vat)$
+  \invoicesum{\progde{Zwischentotal}{Subtotal}}{\directlua{tex.sprint(invoice.fmt(invoice.sum))}}
+  \invoicesum{$if(vat-label)$$vat-label$$else$\progde{MWST}{VAT}$endif$ $vat$\,\%}{\directlua{tex.sprint(invoice.fmt(invoice.vat("\luaescapestring{\detokenize{$vat$}}")))}}
+  \invoicesum{\progde{Total}{Total} \progcurrency}{\directlua{tex.sprint(invoice.fmt(invoice.sum + invoice.vatamount))}}
+$else$
+  \invoicesum{\progde{Total}{Total} \progcurrency}{\directlua{tex.sprint(invoice.fmt(invoice.sum))}}
+$endif$
+}
+
+%----------------------------------------------------------------------------------------
+
+\begin{document}
+
+$if(invoice)$
+\firstpagestarttable{16}
+$if(items)$
+\begin{invoicetable}
+$for(items)$
+\invoiceitem{$items.qty$}{$items.text$}{$items.price$}{$items.amount$}
+$endfor$
+\invoicetotal
+\end{invoicetable}
+$else$
+\begin{invoicetable}
+\end{invoicetable}
+$endif$
+\par\prevdepth=.3\programmline % longtable drops the depth of its last row; restore it so the text follows on the grid
+$else$
+\firstpagestart{16}
+$endif$
+$body$
+
+\end{document}

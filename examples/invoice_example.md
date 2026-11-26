@@ -1,31 +1,34 @@
 ---
 title: Rechnung
-date: 14.12.1927, Nr. 27.12.006
+date: 14.12.1927
+reference: RE/27.12.006
 
 lang: de
 custom_author: true
 
 invoice: true
+currency: CHF
 to: |
   | NASA Headquarters
   | 300 E Street SW
   | Washington, D.C.
+items:
+  - qty: 1.5 h
+    text: Gedankenexperiment zur Raumzeitkrümmung in einem rotierenden Universum
+    price: 100.00
+  - qty: 0.5 h
+    text: Gedankengang
+    price: 100.00
+  - qty: 0.5 h
+    text: Gleichung
+    price: 600.00
+  - qty: 1.5 h
+    text: Interpretation
+    price: 100.00
+  - text: Miete, zusätzliche Rechenleistung (Beleg anbei)
+    amount: 1590.00
+terms: |
+  | Von der Steuer ausgenommene Leistungen, 
+  | Art. 21 Abs. 16 MWSTG.
+  | Zahlbar innert 30 Tagen ohne Abzug.
 ---
-| Beschreibung | Zeit  | Kosten CHF| Total CHF |
-|----------------|:-:|:--:|--:|
-| Gedankenexperiment zur Raumzeitkrümmung in einem Rotierenden Universum (07.02.1919) | 1.5 h | 100.00 | 150.00 |
-| Gedankengang | 0.5 h | | 50.00 |
-| Gleichung | 3 h | | 300.00 |
-| Interpretation | 2 h | | 150.00 |
-| Miete, zusätzliche Rechenleistung (Beleg anbei)| --- | | 1'590.00 |
-| | | |---|
-| Total[^1] | | | 2'240.00 |
-
-[^1]: Von der Steuer ausgenommene Leistungen. Art. 21 Abs. 16 Bundesgesetz über die Mehrwertsteuer (12. Juni, 2009, Stand am 1. Januar, 2025).
-
-Bitte überweisen Sie den Betrag innerhalb von 14 Tagen auf das unten genannte Bankkonto.
-
-Ich freue mich in Zukunft wieder mit Ihnen zu arbeiten.
-
-Lieben Gruss\
-Albert Einstein

@@ -78,6 +78,8 @@ Custom high-quality fonts are used for typesetting:
 4. ``letter.latex``:
     - ABC Social
     - ABC Social Extended
+5. ``letter-programm.latex``:
+    - Gerstner Programm
 
 Pandoc assumes these fonts to be installed on your system:
 
@@ -204,9 +206,45 @@ to: addressee
   | 300 E Street SW
   | Washington, D.C."]
 invoice: include bank account information before complimentary close [true,false]
-reference: reference code [e.g. "Nr. 2023.12.0004"]
+reference: reference code, set after the date [e.g. "Nr. 2023.12.0004"]
 cv: inserts author info and changes layout accordingly [true,false]
 skills: inserts author´s skills info [e.g. "English C1"]
+```
+
+Invoice items, VAT and terms of payment are written in the YAML header the same way as for ``letter-programm.latex`` (see below), so one invoice file works with both templates. The items are set as a table before the body text. A Markdown table in the body still works too.
+
+``examples/letter_example.md`` and ``examples/invoice_example.md`` are the examples for both letter templates.
+
+### letter-programm.latex
+
+A letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955), set in Gerstner Programm. Everything sits on one grid of vertical lines at 10, 40, 53, 122, 146, 167 and 200 mm from the left page edge: the addressee starts at 40 mm, the sender and the title at 122 mm, letter text runs from 40 to 146 mm (invoice text from 53 mm, in the description column), and reference and date are set flush right against the line at 40 mm. A rule across the full page width separates the head from the text; it lies on the first fold (99 mm), a short mark at the left edge shows the second (198 mm).
+
+The address is placed for a Swiss C5/6 window envelope with the window on the left (100 × 45 mm, 20 mm from the left and 15 mm from the bottom edge). Folded in thirds, the sheet can slide around in the envelope; the address stays within the area that is in the window in every position, 5 mm clear of its edges (41.5–96 mm from the left, 56–84 mm from the top). Following Swiss Post, it is set in 10 pt regular, flush left and without empty lines. Write a mention such as ``Einschreiben`` as the first line, put the postcode and town on the last line (followed by the country for letters abroad), and keep it to six lines. Keep the title to one line.
+
+```yaml
+to: addressee [line block, e.g. " |
+  | NASA Headquarters
+  | 300 E Street SW
+  | Washington, D.C."]
+date: date, set after "<city>, den"
+reference: reference [e.g. "Nr. 2023.12.0004"]
+label: short bold word to the left of the sender's name [e.g. "Physik"]
+```
+
+With ``invoice: true`` the column rules of the original form run down to 265 mm and the items are set in its columns: quantity, description, price and amount (the first column stays empty, as on the original). Each amount is quantity × price unless given, and the template adds them up (and the VAT, if set). Numbers may be written with thousands separators (``1'590.00``). The body text follows the total in the description column; the bank account (``\bankaccount``) and the terms of payment are set at the foot of the first page. Long invoices continue on the next pages with the column heads repeated.
+
+```yaml
+invoice: true
+currency: currency in the column heads and the total [default "CHF"]
+items:
+  - qty: 1.5                # quantity, may carry a short unit ("1.5 h", "2 Tage")
+    text: Gedankenexperiment # description
+    price: 100.00            # price per unit
+  - text: Miete, Rechenleistung
+    amount: 1'590.00         # fixed amount instead of qty × price
+vat: VAT rate in percent, adds subtotal and VAT lines [e.g. 8.1]
+vat-label: label of the VAT line [default "MWST" / "VAT"]
+terms: terms of payment [default "Zahlbar innert 30 Tagen ohne Abzug."]
 ```
 
 ## Scripting
@@ -259,7 +297,7 @@ macOS doesn't let Quick Actions run scripts from protected folders like ``~/Docu
 
 ### Zed Templates
 
-Start new files from a template in the [Zed](https://zed.dev) editor. The templates in ``zed/templates`` (``letter``, ``invoice``, ``notes``, ``text``, ``label``) contain the YAML header for the matching LaTeX template. ``text`` lists every available variable, with the optional ones commented out.
+Start new files from a template in the [Zed](https://zed.dev) editor. The templates in ``zed/templates`` (``letter``, ``invoice``, ``notes``, ``text``, ``label``) contain the YAML header for the matching LaTeX template; ``letter`` and ``invoice`` work with both letter templates. ``text`` lists every available variable, with the optional ones commented out.
 
 1. Install the snippets:
 

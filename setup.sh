@@ -15,7 +15,7 @@ PANDOC_TEMPLATES="$HOME/.pandoc/templates"
 # LaTeX packages for BasicTeX (MacTeX already includes everything)
 TL_PACKAGES="adjustbox collectbox appendix babel-german babel-english hyphen-german
 booktabs caption cleveref enumitem environ eso-pic etoolbox fancyhdr float fontspec
-footmisc geometry hyperref iflang koma-script lastpage lm luaotfload marginfix
+footmisc geometry hyperref iflang koma-script lastpage lm luacode luaotfload marginfix
 marginnote mdframed microtype needspace pdfcol pdfpages pgf pgfplots ragged2e setspace soul tcolorbox
 textpos titlesec titling tocloft trimspaces ulem url wrapfig xcolor xpatch zref"
 
@@ -48,9 +48,9 @@ refresh_path() {
     export PATH="/Library/TeX/texbin:$PATH"
 }
 
-# Font files a template loads (ignores commented lines)
+# Font files a template loads, one per line (ignores commented lines; names may contain spaces)
 template_fonts() {
-    grep -v '^[[:space:]]*%' "$1" | grep -o '[^][{}=, %]*\.\(otf\|ttf\)' | sort -u
+    grep -v '^[[:space:]]*%' "$1" | grep -o '[^][{}=,%]*\.\(otf\|ttf\)' | sed 's/^[[:space:]]*//' | sort -u
 }
 
 # Is a font file where LuaTeX looks? The active fonts were linked by
@@ -222,9 +222,9 @@ while true; do
     usable_templates="" any_missing=""
     for t in "$TEMPLATES_DIR"/*.latex; do
         name=$(basename "$t" .latex) missing=""
-        for f in $(template_fonts "$t"); do
+        while IFS= read -r f; do
             font_found "$f" || missing="$missing $f"
-        done
+        done < <(template_fonts "$t")
         if [ -z "$missing" ]; then
             ok "$name: all fonts found"
             usable_templates="$usable_templates $name"
@@ -302,6 +302,7 @@ if ask "Convert the examples to check everything works (saved to ~/Desktop/mdtoa
         for t in $usable_templates; do
             case "$t" in
                 letter) example=letter_example.md ;;
+                letter-programm) example=invoice_example.md ;;
                 label*) example=label_example.md ;;
                 *) example=text_example.md ;;
             esac

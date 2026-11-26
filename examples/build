@@ -102,3 +102,18 @@ pandoc "cv_example.md" \
 --citeproc \
 --standalone \
 --resource-path=".:resources"
+
+# LETTER-PROGRAMM -> letter and invoice (same examples as letter.latex)
+pandoc "letter_example.md" \
+-o "output/letter-programm_example.pdf" \
+--template="../latex templates/letter-programm.latex" \
+--pdf-engine="lualatex" \
+--standalone \
+--resource-path=".:resources"
+
+pandoc "invoice_example.md" \
+-o "output/letter-programm-invoice_example.pdf" \
+--template="../latex templates/letter-programm.latex" \
+--pdf-engine="lualatex" \
+--standalone \
+--resource-path=".:resources"
