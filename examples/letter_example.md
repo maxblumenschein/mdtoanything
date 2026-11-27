@@ -2,6 +2,7 @@
 title: Quantengravitation
 date: \today
 
+# reference: RE/9022.18
 lang: de
 custom_author: true
 

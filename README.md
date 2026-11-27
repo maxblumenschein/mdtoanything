@@ -217,9 +217,7 @@ Invoice items, VAT and terms of payment are written in the YAML header the same 
 
 ### letter-programm.latex
 
-A letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955), set in Gerstner Programm. Everything sits on one grid of vertical lines at 10, 40, 53, 122, 146, 167 and 200 mm from the left page edge: the addressee starts at 40 mm, the sender and the title at 122 mm, letter text runs from 40 to 146 mm (invoice text from 53 mm, in the description column), and reference and date are set flush right against the line at 40 mm. A rule across the full page width separates the head from the text; it lies on the first fold (99 mm), a short mark at the left edge shows the second (198 mm).
-
-The address is placed for a Swiss C5/6 window envelope with the window on the left (100 × 45 mm, 20 mm from the left and 15 mm from the bottom edge). Folded in thirds, the sheet can slide around in the envelope; the address stays within the area that is in the window in every position, 5 mm clear of its edges (41.5–96 mm from the left, 56–84 mm from the top). Following Swiss Post, it is set in 10 pt regular, flush left and without empty lines. Write a mention such as ``Einschreiben`` as the first line, put the postcode and town on the last line (followed by the country for letters abroad), and keep it to six lines. Keep the title to one line.
+A letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955), set in Gerstner Programm on a grid of columns and 13 pt lines. The address fits a Swiss C5/6 window envelope (window left): at most six lines, a mention such as ``Einschreiben`` first, postcode and town last. The construction is described in the template.
 
 ```yaml
 to: addressee [line block, e.g. " |
@@ -227,11 +225,13 @@ to: addressee [line block, e.g. " |
   | 300 E Street SW
   | Washington, D.C."]
 date: date, set after "<city>, den"
-reference: reference [e.g. "Nr. 2023.12.0004"]
+reference: reference, repeated on later pages [e.g. "Nr. 2023.12.0004"]
 label: short bold word to the left of the sender's name [e.g. "Physik"]
+short-title: shorter title for the header of later pages
+grid: shows grid lines and the envelope window [true,false]
 ```
 
-With ``invoice: true`` the column rules of the original form run down to 265 mm and the items are set in its columns: quantity, description, price and amount (the first column stays empty, as on the original). Each amount is quantity × price unless given, and the template adds them up (and the VAT, if set). Numbers may be written with thousands separators (``1'590.00``). The body text follows the total in the description column; the bank account (``\bankaccount``) and the terms of payment are set at the foot of the first page. Long invoices continue on the next pages with the column heads repeated.
+With ``invoice: true`` the items are set in the columns of the original form, summed up (with VAT, if set), with the bank account (``\bankaccount``) and terms of payment at the foot:
 
 ```yaml
 invoice: true
