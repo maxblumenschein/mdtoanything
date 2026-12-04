@@ -1,20 +1,73 @@
 \documentclass[$if(fontsize)$$fontsize$$else$10pt$endif$,$if(lang)$$babel-lang$,$endif$a4paper]{article}
 
 % Letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955).
-% Everything sits on one grid of vertical lines (mm from the left page edge):
+% Everything sits on one grid of vertical lines and 13pt baselines. All measures are set
+% under PARAMETERS below; every position in this template is derived from them.
+% With the default values the vertical lines lie at (mm from the left page edge):
 %   10 | 40 | 53 | 122 | 146 | 167 | 200
-% 40, 53, 146 and 167 are the column rules of the invoice table. Letter text runs from
-% 40 to 146, invoice text from 53 to 146. The addressee, reference and date start at 40
-% (left window), sender, institution and title at 122, address and contact at 167.
+% 40, 53, 146 and 167 are the column rules of the invoice table, 10 and 200 its margins.
+% Letter text runs from 40 to 146, invoice text from 53 to 146. The addressee, reference and
+% date start at 40 (left window), sender, institution and title at 122, address and contact
+% at 167. Text is set one inset (1.5mm) inside a rule: left-aligned from the rule + inset,
+% right-aligned to the rule - inset, so neighbouring columns are two insets (3mm) apart.
 %
 % Window envelope C5/6 (229 x 114mm), window on the left: 100 x 45mm, 20mm from the left
 % and 15mm from the bottom edge. The A4 sheet is folded in thirds (99mm) and can slide
 % up to 19mm sideways and 15mm up and down in the envelope; the area that stays in the
 % window in every position is 20-101mm from the left and 54-84mm from the top. The
-% address is set within it, 5mm clear of the edges: 41.5-96mm, 56-84mm.
+% address is set within it, from the text column to 5mm before its right edge: 41.5-96mm.
+
+%----------------------------------------------------------------------------------------
+% PARAMETERS %
+% x is measured from the left, y from the top page edge. Vertical positions are counted in
+% lines of the baseline grid from its anchor (line 0; negative: above it), see PAGE LAYOUT.
+
+% Type (sizes in pt)
+\newcommand{\programmtextsize}{9.5} % text, letterhead, tables
+\newcommand{\programmtitlesize}{11} % title and sender's name, bold
+\newcommand{\programmnotesize}{8} % footnotes
+\newlength{\programmline}\setlength{\programmline}{13pt} % baseline grid: one line
+\newlength{\programmrag}\setlength{\programmrag}{10mm} % text is set ragged right; TeX hyphenates only where a line would end further from the column edge
+
+% Columns: the vertical lines of the grid
+\newlength{\programmmarginleft}\setlength{\programmmarginleft}{10mm} % invoice table starts here
+\newlength{\programmmarginright}\setlength{\programmmarginright}{10mm} % invoice table ends here, from the right page edge
+\newlength{\programmcolquantity}\setlength{\programmcolquantity}{40mm} % letter text, addressee, reference; quantity
+\newlength{\programmcoltext}\setlength{\programmcoltext}{53mm} % invoice text; text of lists and footnotes
+\newlength{\programmcolhead}\setlength{\programmcolhead}{122mm} % sender, title, terms of payment
+\newlength{\programmcolprice}\setlength{\programmcolprice}{146mm} % end of the text column; price
+\newlength{\programmcoltotal}\setlength{\programmcoltotal}{167mm} % address, contact, header of later pages; total
+\newlength{\programminset}\setlength{\programminset}{1.5mm} % text from a rule
+\newcommand{\programmtextfrom}{$if(invoice)$\programmcoltext$else$\programmcolquantity$endif$} % the text column starts at this rule (and ends at \programmcolprice)
+
+% Rules
+\newlength{\programmrule}\setlength{\programmrule}{0.5pt} % thickness
+\newlength{\programmrulegap}\setlength{\programmrulegap}{5mm} % a rule lies this far above the next baseline
+\newlength{\programmfold}\setlength{\programmfold}{\dimexpr\paperheight/3\relax} % first fold (99mm); the rule under the title lies on it
+\newlength{\programmfoldmark}\setlength{\programmfoldmark}{3mm} % mark at the second fold
+
+% Baseline grid
+\newlength{\programmanchor}\setlength{\programmanchor}{\dimexpr\programmfold+\programmrulegap\relax} % y of line 0 (104mm)
+\newcommand{\programmlinename}{-20} % sender's name, label, header of later pages
+\newcommand{\programmlinehead}{-14} % last line of institution and contact (lower if needed)
+\newcommand{\programmlineaddressee}{-10} % first line of the addressee
+\newcommand{\programmlinetitle}{-2} % title, reference and date (last line)
+\newcommand{\programmlinelast}{34} % last line of the text area
+\newcommand{\programmlinestart}{$if(invoice)$0$else$1$endif$} % first line on page 1 (invoice: table head), in lines below the title rule
+
+% Envelope C5/6, window on the left
+\newlength{\programmenvelopewidth}\setlength{\programmenvelopewidth}{229mm}
+\newlength{\programmenvelopeheight}\setlength{\programmenvelopeheight}{114mm}
+\newlength{\programmwindowleft}\setlength{\programmwindowleft}{20mm} % from the left edge of the envelope
+\newlength{\programmwindowbottom}\setlength{\programmwindowbottom}{15mm} % from the bottom edge of the envelope
+\newlength{\programmwindowwidth}\setlength{\programmwindowwidth}{100mm}
+\newlength{\programmwindowheight}\setlength{\programmwindowheight}{45mm}
+\newlength{\programmwindowclear}\setlength{\programmwindowclear}{5mm} % address clear of the window's right edge
+%----------------------------------------------------------------------------------------
 
 % PACKAGES %
 \usepackage{babel}
+\usepackage[autostyle]{csquotes} % quotes after the language (needs csquotes: true in the metadata)
 \usepackage{iflang}
 \usepackage{etoolbox} % programming facilities
 \usepackage{geometry} % page layout
@@ -33,8 +86,16 @@
 \usepackage{calc}
 \usepackage{graphicx} % For including images
 \usepackage{lastpage} % use for folio (all pages)
-\usepackage{url}
+\usepackage[hyphens]{url} % URLs and email addresses break after . @ / - and the like
 \usepackage[hidelinks]{hyperref} % cross-referencing commands
+\urlstyle{same} % in the text face
+% prefer breaks after @ / : - (name@ / domain) over breaks after . and the rest
+\makeatletter
+\def\UrlBreaks{\do\.\do\\\do\!\do\_\do\|\do\;\do\>\do\]\do\)\do\,\do\?\do\&\do\'\do+\do\=\do\#}
+\def\UrlBigBreaks{\do\@\do\/\do\:\do@url@hyp}
+\makeatother
+\mathchardef\UrlBigBreakPenalty=100
+\mathchardef\UrlBreakPenalty=700
 $if(title-meta)$
 \hypersetup{pdftitle={$title-meta$}}
 $endif$
@@ -52,40 +113,57 @@ $endif$
 %\usepackage{user_variables_definition}
 \providecommand{\printifset}[2]{\ifdefined#1\ifx#1\empty\else#2\fi\fi}
 
-% Page layout %
-% All text sits on one baseline grid of 13pt, anchored at the invoice table head on page 1
-% (104mm). On later pages invoices start 16 lines above it (30.90mm, the table head 5mm
-% below the rule at 25.90mm, as on page 1; for two lines of title and reference, see
-% \programmshift), letters 15 lines above it (35.47mm, 9.57mm
-% below the rule, as the text below the title rule on page 1). Page 1 starts below the
-% title rule (see \firstpagestart). The text area is a whole number of lines high, so footnotes,
-% set from the bottom, fall on the same grid: last line 34 lines below 104mm (259.35mm).
-% The head is on the grid too (lines counted from 104mm, 1 line = 13pt = 4.569mm):
-%   -20 (12.62mm) sender's name, label, header of later pages
-%   -14 (40.03mm) last line of institution and contact
-%   -10 (58.31mm) first line of the addressee (6 lines end at 81.16mm, within the window)
-%    -2 (94.86mm) title, date; the rule at 99mm lies 4.14mm below, the table head 5mm below
-%   +36 (268.48mm) footer of the invoice; the bottom rule at 263.48mm lies like the one at 99mm:
-%       4.14mm below the last text line (+34), 5mm above the footer
-% Text is set 1.5mm inside a rule: left-aligned from the rule + 1.5mm, right-aligned
-% to the rule - 1.5mm.
-\geometry{
-    a4paper, % Paper size
-    top=$if(invoice)$27.698mm$else$32.267mm$endif$, % 104mm - 16 (15) x 13pt - \topskip (9.1pt)
-    % Letter: text from the quantity column, invoice: from the description column (rule plus 1.5mm inset)
-    left=$if(invoice)$54.5mm$else$41.5mm$endif$,
-    right=65.5mm, % Text column ends 1.5mm before the rule at 146mm
-    textheight=$if(invoice)$659.1pt$else$646.1pt$endif$, % \topskip + 50 (49) x 13pt, ends above the bottom rule at 263.48mm
-    headheight=0mm, headsep=0mm, footskip=0mm,
-    % Uncomment for debugging purposes
-    %showframe
-}
+% PAGE LAYOUT %
+% All text sits on the baseline grid. Its lines are counted from the anchor, line 0, the
+% invoice table head on page 1, which lies one rule gap below the title rule on the first fold:
+%   -20 sender's name, label, header of later pages
+%   -14 last line of institution and contact
+%   -10 first line of the addressee (6 lines end on line -5, within the window)
+%    -2 title, date; the rule on the fold lies 2 lines minus the rule gap below
+%     0 invoice table head; letter text starts one line lower, as on the original form
+%   +34 last line of the text area; footnotes, set from the bottom, fall on the grid too
+%   +36 footer of the invoice; the bottom rule lies like the one on the fold: 2 lines minus
+%       the rule gap below the last text line, one rule gap above the footer
+% Later pages: the header (name, title and reference, page number) starts on the name line;
+% the rule lies as far below its last line as the title rule below the title on page 1, the
+% text starts below it as on page 1. A title and reference of more or fewer than two lines
+% move the rule and the text of later pages (\programmshift).
+
+% derived measures (change the parameters above, not these)
+\newcommand{\programmy}[1]{\dimexpr\programmanchor+#1\programmline\relax} % y of a grid line
+\newcommand{\programmlinefooter}{\numexpr\programmlinelast-\programmlinetitle\relax}
+\newcommand{\programmlinerulelater}{\numexpr\programmlinename+2-\programmlinetitle\relax} % later pages: rule above this line
+\newcommand{\programmlinestartlater}{\numexpr\programmlinerulelater+\programmlinestart\relax} % later pages: first line
+\newlength{\programmcolright}\setlength{\programmcolright}{\dimexpr\paperwidth-\programmmarginright\relax}
+\newlength{\programmtextleft}\setlength{\programmtextleft}{\dimexpr\programmtextfrom+\programminset\relax}
+\newlength{\programmtextright}\setlength{\programmtextright}{\dimexpr\programmcolprice-\programminset\relax}
+\newlength{\programmlabelwidth}\setlength{\programmlabelwidth}{\dimexpr\programmcoltext-\programmcolquantity\relax} % labels of lists and footnotes
+\newlength{\programmlistindent}\setlength{\programmlistindent}{\dimexpr\programmcoltext+\programminset-\programmtextleft\relax} % their text, from the text column
+\newlength{\programmsenderwidth}\setlength{\programmsenderwidth}{\dimexpr\programmcoltotal-\programmcolhead-2\programminset\relax} % 122-167
+\newlength{\programmrightwidth}\setlength{\programmrightwidth}{\dimexpr\programmcolright-\programmcoltotal\relax} % 167-200
+\newlength{\programmtitlewidth}\setlength{\programmtitlewidth}{\dimexpr\programmcolright-\programmcolhead\relax} % 122-200
+\newlength{\programmleftleft}\setlength{\programmleftleft}{\dimexpr\programmcolquantity+\programminset\relax} % addressee, reference
+\newlength{\programmleftwidth}\setlength{\programmleftwidth}{\dimexpr\programmcolhead-2\programminset-\programmleftleft\relax} % up to 122
+\newlength{\programmtitlerule}\setlength{\programmtitlerule}{\dimexpr\programmanchor-\programmrulegap\relax}
+\newlength{\programmbottomrule}\setlength{\programmbottomrule}{\dimexpr\programmy{\programmlinefooter}-\programmrulegap\relax}
+% window: where it lies on the sheet in any (outer) and in every (inner) position of the sheet
+\newlength{\programmplayx}\setlength{\programmplayx}{\dimexpr\programmenvelopewidth-\paperwidth\relax}
+\newlength{\programmplayy}\setlength{\programmplayy}{\dimexpr\programmenvelopeheight-\programmfold\relax}
+\newlength{\programmwindowinnerleft}\setlength{\programmwindowinnerleft}{\programmwindowleft}
+\newlength{\programmwindowinnertop}\setlength{\programmwindowinnertop}{\dimexpr\programmenvelopeheight-\programmwindowbottom-\programmwindowheight\relax}
+\newlength{\programmwindowinnerright}\setlength{\programmwindowinnerright}{\dimexpr\programmwindowleft+\programmwindowwidth-\programmplayx\relax}
+\newlength{\programmwindowinnerbottom}\setlength{\programmwindowinnerbottom}{\dimexpr\programmwindowinnertop+\programmwindowheight-\programmplayy\relax}
+\newlength{\programmwindowouterleft}\setlength{\programmwindowouterleft}{\dimexpr\programmwindowleft-\programmplayx\relax}
+\newlength{\programmwindowoutertop}\setlength{\programmwindowoutertop}{\dimexpr\programmwindowinnertop-\programmplayy\relax}
+\newlength{\programmwindowouterright}\setlength{\programmwindowouterright}{\dimexpr\programmwindowleft+\programmwindowwidth\relax}
+\newlength{\programmwindowouterbottom}\setlength{\programmwindowouterbottom}{\dimexpr\programmwindowinnertop+\programmwindowheight\relax}
+\newlength{\programmaddresswidth}\setlength{\programmaddresswidth}{\dimexpr\programmwindowinnerright-\programmwindowclear-\programmleftleft\relax}
 \pagestyle{empty}
 
 % custom fonts set %
 \setmainfont[
 %Path = \fontpath,
-Numbers = {Lining,Monospaced},
+Numbers = {Lining,Proportional}, % tabular in tables, reference and date (\programmtabular)
 ItalicFont = Gerstner Programm Regular Italic.otf,
 BoldFont = Gerstner Programm Bold.otf,
 BoldItalicFont = Gerstner Programm Bold Italic.otf]
@@ -96,83 +174,112 @@ BoldItalicFont = Gerstner Programm Bold Italic.otf]
 \color{programmblack}
 
 % TYPE % (one size for the text, bold for emphasis; name and title slightly larger)
-% the baseline grid: one line = 13pt
-\newlength{\programmline}
-\setlength{\programmline}{13pt}
-\newcommand{\programmsize}{\fontsize{9.5}{\programmline}\selectfont
+\newcommand{\programmsize}{\fontsize{\programmtextsize}{\programmline}\selectfont
   \setlength{\normalbaselineskip}{\programmline}} % also used in table cells
-\newcommand{\programmtitle}{\programmsize\fontsize{11}{\programmline}\selectfont\bfseries} % title and sender name: 11pt bold, on the same 13pt grid
+\newcommand{\programmtitle}{\programmsize\fontsize{\programmtitlesize}{\programmline}\selectfont\bfseries} % title and sender name, on the same grid
 \AtBeginDocument{\programmsize}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{13pt} % one empty line
-\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{\programmline} % one empty line
+\newcommand{\programmtabular}{\addfontfeatures{Numbers={Lining,Monospaced}}} % figures in columns
+\AtBeginEnvironment{longtable}{\programmtabular}
+\frenchspacing % one word space after a full stop in every language (babel keeps it)
 \clubpenalty=10000 % no single lines at the top or bottom of a page
 \widowpenalty=10000
-\raggedright
+\brokenpenalty=10000 % no hyphen at the end of a page
+\doublehyphendemerits=50000 % rarely hyphens on consecutive lines
+\finalhyphendemerits=50000 % rarely a hyphen on the second-to-last line
+% Ragged right: a line may end up to \programmrag short without penalty (badness up to
+% \pretolerance = 100), so TeX hyphenates only where the rag would get deeper.
+% Unlike LaTeX's \raggedright, which never needs to hyphenate and leaves holes after long words.
+\pretolerance=100
+\tolerance=200
+\setlength{\emergencystretch}{.5\programmrag} % last resort in narrow columns
+\setlength{\RaggedRightRightskip}{0pt plus \programmrag}
+\RaggedRight
+\setlength{\topskip}{.7\programmline} % = strut height, so text and table rows start alike
 
 % Header of later pages at 167mm: title (short-title, if set), reference and, on the line
-% below, the page number. Its last line always lies 4.14mm above the rule, as the title above
-% the rule on page 1: the rule is at 25.90mm for two lines of title and reference and moves,
-% with the text of later pages, one line up or down for each line less or more (\programmshift).
+% below, the page number. A title and reference of more or fewer than two lines move the rule
+% and the text of later pages one line down or up for each line (\programmshift).
 % \programmsetlines{count}{box}: number of lines of a [t] parbox, 0 if empty
-% (depth of the box = (lines - 1) x 13pt + depth of the last line, at most a few pt)
+% (depth of the box = (lines - 1) x 1 line + depth of the last line, at most a few pt)
 \newcommand{\programmsetlines}[2]{%
   \ifdim\ht#2>0pt #1=\numexpr\dimexpr\dp#2-5pt\relax/\programmline+1\relax
   \else #1=0 \fi}
+% Head, addressee, title and footer: no hyphenation, unless a word is wider than its column
+% (\raggedright accepts any short line, so a hyphen is only chosen to avoid running over)
+\newcommand{\programmheadset}{\raggedright\hyphenpenalty=9999\exhyphenpenalty=9999 }
 \newcommand{\programmheadbox}[3]{% box, width, content: as set in the head
-  \sbox#1{\parbox[t]{#2}{\programmsize\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000 #3}}}
+  \sbox#1{\parbox[t]{#2}{\programmsize\programmheadset #3}}}
 \newcommand{\programmrunningtitle}{$if(short-title)$$short-title$$else$$title$$endif$}
 \newcommand{\programmrunninghead}{\programmrunningtitle$if(reference)$\\$reference$$endif$}
 \newsavebox{\programmrunningbox}
-\programmheadbox{\programmrunningbox}{33mm}{\programmrunninghead}
+\programmheadbox{\programmrunningbox}{\programmrightwidth}{\programmrunninghead}
 \newcount\programmextralines % lines of title and reference beyond two (negative: fewer)
 \programmsetlines{\programmextralines}{\programmrunningbox}
 \advance\programmextralines by -2
 \newlength{\programmshift}
 \setlength{\programmshift}{\programmextralines\programmline}
+% y of the rule on later pages
+\newlength{\programmrulelater}
+\setlength{\programmrulelater}{\dimexpr\programmy{\programmlinerulelater}-\programmrulegap+\programmshift\relax}
+
+% Text area: from the first line of later pages to the last line, a whole number of lines
+% (plus \topskip, which sets the first baseline)
 \newlength{\programmtop}
 \newlength{\programmtextheight}
-\programmtop=\dimexpr$if(invoice)$27.698mm$else$32.267mm$endif$+\programmshift\relax
-\programmtextheight=\dimexpr$if(invoice)$659.1pt$else$646.1pt$endif$-\programmshift\relax
-\geometry{top=\programmtop, textheight=\programmtextheight}
-% y of the rule on later pages in mm (for \programmgrid)
-\edef\programmrulelater{\directlua{tex.sprint(25.9 + \the\programmextralines * 13 * 25.4 / 72.27)}}
+\setlength{\programmtop}{\dimexpr\programmy{\programmlinestartlater}-\topskip+\programmshift\relax}
+\setlength{\programmtextheight}{\dimexpr\topskip+\numexpr\programmlinelast-\programmlinestartlater\relax\programmline-\programmshift\relax}
+\geometry{
+    a4paper, % Paper size
+    top=\programmtop,
+    left=\programmtextleft,
+    right=\dimexpr\paperwidth-\programmtextright\relax,
+    textheight=\programmtextheight,
+    headheight=0mm, headsep=0mm, footskip=0mm,
+    % Uncomment for debugging purposes
+    %showframe
+}
 
-% Letterhead: on the name's line (-20) the name at 122mm and the address at 167mm, ending
-% on line -14 the institution at 122mm and the contact at 167mm. Each column keeps at least
-% one empty line between its top and bottom part; if one needs more than the 7 lines, both
-% bottom parts move down (\programmheadbottom, in mm), so their last lines stay level.
+% Letterhead: on the name's line the name at 122mm and the address at 167mm, ending on
+% \programmlinehead the institution at 122mm and the contact at 167mm. Each column keeps at
+% least one empty line between its top and bottom part; if one needs more lines, both bottom
+% parts move down (\programmheadbottom), so their last lines stay level.
 \newcommand{\programminstitution}{%
   \printifset{\institution}{\institution\\}%
   \printifset{\department}{\department}}
 \newcommand{\programmaddress}{%
   \printifset{\street}{\street\\}%
   \printifset{\zipcode}{\zipcode\nobreakspace}\printifset{\city}{\city}}
+\newcommand{\programmurl}[1]{\expandafter\nolinkurl\expandafter{#1}} % breaks after . @ / -, without a hyphen
 \newcommand{\programmcontact}{%
   \printifset{\phone}{\phone\\}%
-  \printifset{\email}{\email\\}%
-  \printifset{\webpage}{\webpage}}
+  \printifset{\email}{\programmurl{\email}\\}%
+  \printifset{\webpage}{\programmurl{\webpage}}}
 \newsavebox{\programmmeasurebox}
 \newcount\programminstitutionlines
 \newcount\programmaddresslines
 \newcount\programmcontactlines
-\programmheadbox{\programmmeasurebox}{42mm}{\programminstitution}
+\programmheadbox{\programmmeasurebox}{\programmsenderwidth}{\programminstitution}
 \programmsetlines{\programminstitutionlines}{\programmmeasurebox}
-\programmheadbox{\programmmeasurebox}{33mm}{\programmaddress}
+\programmheadbox{\programmmeasurebox}{\programmrightwidth}{\programmaddress}
 \programmsetlines{\programmaddresslines}{\programmmeasurebox}
-\programmheadbox{\programmmeasurebox}{33mm}{\programmcontact}
+\programmheadbox{\programmmeasurebox}{\programmrightwidth}{\programmcontact}
 \programmsetlines{\programmcontactlines}{\programmmeasurebox}
-\edef\programmheadbottom{\directlua{
-  local i, a, c = \the\programminstitutionlines, \the\programmaddresslines, \the\programmcontactlines
-  local last = -14
-  if i > 0 then last = math.max(last, -20 + 1 + i) end % name, empty line, institution
-  if c > 0 then last = math.max(last, -20 + a + c) end % address, empty line, contact
-  tex.sprint(104 + last * 13 * 25.4 / 72.27)}}
-\setlength{\topskip}{9.1pt} % = strut height (.7 x 13pt), so text and table rows start alike
-
-% Rules
-\newlength{\programmrule}
-\setlength{\programmrule}{0.5pt}
+\newcount\programmheadlast % line of the bottom parts
+\programmheadlast=\programmlinehead\relax
+\ifnum\programminstitutionlines>0 % name, empty line, institution
+  \ifnum\numexpr\programmlinename+1+\programminstitutionlines\relax>\programmheadlast
+    \programmheadlast=\numexpr\programmlinename+1+\programminstitutionlines\relax
+  \fi
+\fi
+\ifnum\programmcontactlines>0 % address, empty line, contact
+  \ifnum\numexpr\programmlinename+\programmaddresslines+\programmcontactlines\relax>\programmheadlast
+    \programmheadlast=\numexpr\programmlinename+\programmaddresslines+\programmcontactlines\relax
+  \fi
+\fi
+\newlength{\programmheadbottom}
+\setlength{\programmheadbottom}{\programmy{\programmheadlast}}
 
 % LANGUAGE % \progde{german}{english}
 \newcommand{\progde}[2]{%
@@ -183,10 +290,11 @@ BoldItalicFont = Gerstner Programm Bold Italic.otf]
 
 % HEADINGS %
 \usepackage{titlesec}
-\titleformat{\section}{\normalfont\bfseries}{}{0pt}{}
-\titleformat{\subsection}{\normalfont\bfseries}{}{0pt}{}
-\titleformat{\subsubsection}{\normalfont\bfseries}{}{0pt}{}
-% on the grid: one empty line above (titlesec adds \parskip), none below
+\titleformat{\section}{\normalfont\bfseries\programmheadset}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\bfseries\programmheadset}{}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\bfseries\programmheadset}{}{0pt}{}
+% not hyphenated, as the head (\programmheadset); on the grid: one empty line above
+% (titlesec adds \parskip), none below
 \titlespacing*{\section}{0pt}{0pt}{-\parskip}
 \titlespacing*{\subsection}{0pt}{0pt}{-\parskip}
 \titlespacing*{\subsubsection}{0pt}{0pt}{-\parskip}
@@ -194,58 +302,55 @@ BoldItalicFont = Gerstner Programm Bold Italic.otf]
 % LISTS %
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
-% label at 40mm (+1.5mm inset), text on the rule at 53mm (+1.5mm), like the invoice columns
-\setlist{leftmargin=$if(invoice)$0mm$else$13mm$endif$, labelindent=0pt, labelwidth=13mm, labelsep=0pt, align=left, topsep=0pt, partopsep=0pt, itemsep=0pt}
+% label at 40mm, text at 53mm (each + inset), like the invoice columns
+\setlist{leftmargin=\programmlistindent, labelindent=0pt, labelwidth=\programmlabelwidth, labelsep=0pt, align=left, topsep=0pt, partopsep=0pt, itemsep=0pt}
 
 % TABLES in the body %
 \setlength\heavyrulewidth{\programmrule}
 \setlength\lightrulewidth{\programmrule}
 \newcounter{none} % for longtables without a caption label
 
-% FOOTNOTES % 8pt on the 13pt grid, no rule, at least one empty line above;
-% number at 40mm (+1.5mm inset), text on the rule at 53mm (+1.5mm), like lists
+% FOOTNOTES % on the grid, no rule, at least one empty line above;
+% number at 40mm, text at 53mm (each + inset), like lists
 \makeatletter
-\renewcommand{\footnotesize}{\fontsize{8}{\programmline}\selectfont}
+\renewcommand{\footnotesize}{\fontsize{\programmnotesize}{\programmline}\selectfont}
 \setlength{\footnotesep}{.7\programmline} % first line of each footnote one grid line below the last
 \setlength{\skip\footins}{\programmline}
 \renewcommand{\footnoterule}{}
 \long\def\@makefntext#1{%
-  \raggedright % before \leftskip, which it resets
-  \leftskip $if(invoice)$0mm$else$13mm$endif$
+  \RaggedRight % before \leftskip, which it resets
+  \leftskip\programmlistindent
   \noindent
-  \llap{\makebox[13mm][l]{\@thefnmark}}%
+  \llap{\makebox[\programmlabelwidth][l]{\@thefnmark}}%
   #1%
 }
 \makeatother
 
 %----------------------------------------------------------------------------------------
-% POSITIONING % \at{x}{y}{content}: x, y in mm from the upper left page corner,
-% y is the baseline of the first line ([t] boxes) or of the last line ([b] boxes)
-\newcommand{\at}[3]{\put(#1,-#2){#3}}
-\newcommand{\hrulefrom}[3]{\put(#1,-#3){\rule{\dimexpr#2mm-#1mm\relax}{\programmrule}}} % x1, x2, y
-\newcommand{\vrulefrom}[3]{\put(#1,-#3){\rule{\programmrule}{\dimexpr#3mm-#2mm\relax}}} % x, y1, y2
+% POSITIONING % \at{x}{y}{content}: x, y lengths (or \dimexpr expressions) from the upper
+% left page corner, y is the baseline of the first line ([t] boxes) or of the last line ([b] boxes)
+\newcommand{\at}[3]{\put(0,0){\kern\dimexpr#1\relax\lower\dimexpr#2\relax\hbox{#3}}}
+\newcommand{\hrulefrom}[3]{\at{#1}{#3}{\rule{\dimexpr#2-(#1)\relax}{\programmrule}}} % x1, x2, y
+\newcommand{\vrulefrom}[3]{\at{#1}{#3}{\rule{\programmrule}{\dimexpr#3-(#2)\relax}}} % x, y1, y2
 
 % Letterhead (page 1): sender on the right. Name (top) and institution (bottom) at 122mm,
-% 42mm wide, 3mm clear of the column at 167mm (the gap between label and text elsewhere);
-% address (top) and contact (bottom) at 167mm; the bottom parts end 6 lines (6 x 13pt) below
-% the name, or lower if needed (see \programmheadbottom)
+% two insets clear of the column at 167mm; address (top) and contact (bottom) at 167mm
 \newcommand{\programmletterhead}{%
 $if(label)$
-  \at{81}{12.62}{\parbox[t]{38mm}{\raggedleft\bfseries $label$}}%
+  \at{\programmleftleft}{\programmy{\programmlinename}}{\parbox[t]{\programmleftwidth}{\raggedleft\bfseries $label$}}%
 $endif$
-  \at{122}{12.62}{\parbox[t]{42mm}{\raggedright\programmtitle
+  \at{\programmcolhead}{\programmy{\programmlinename}}{\parbox[t]{\programmsenderwidth}{\raggedright\programmtitle
     \printifset{\name}{\name}}}%
-  \at{122}{\programmheadbottom}{\parbox[b]{42mm}{\RaggedRight\programminstitution}}%
-  \at{167}{12.62}{\parbox[t]{33mm}{\RaggedRight\programmaddress}}%
-  \at{167}{\programmheadbottom}{\parbox[b]{33mm}{\RaggedRight\programmcontact}}%
+  \at{\programmcolhead}{\programmheadbottom}{\parbox[b]{\programmsenderwidth}{\raggedright\programminstitution}}%
+  \at{\programmcoltotal}{\programmy{\programmlinename}}{\parbox[t]{\programmrightwidth}{\raggedright\programmaddress}}%
+  \at{\programmcoltotal}{\programmheadbottom}{\parbox[b]{\programmrightwidth}{\raggedright\programmcontact}}%
 }
 
-% Reference and date: the value starts on the text column (41.5mm), the label is set flush
-% right 1.5mm before the rule at 40mm, like every inset on the grid; 77.5mm wide, 3mm clear of
-% the title at 122mm; last line on the title baseline
-\newcommand{\programmreflabel}[1]{\leavevmode\llap{#1\hspace{3mm}}}
+% Reference and date: the value starts at 40mm + inset, the label is set flush right one inset
+% before the rule at 40mm; up to two insets before 122mm; last line on the title line
+\newcommand{\programmreflabel}[1]{\leavevmode\llap{#1\hspace{2\programminset}}}
 \newcommand{\programmreferences}{%
-  \at{41.5}{94.86}{\parbox[b]{77.5mm}{\raggedright
+  \at{\programmleftleft}{\programmy{\programmlinetitle}}{\parbox[b]{\programmleftwidth}{\raggedright\programmtabular
 $if(reference)$
     \programmreflabel{\progde{Referenz}{Reference}}$reference$\par
 $endif$
@@ -255,82 +360,90 @@ $endif$
   }}%
 }
 
-% Addressee in the left window (see the top of this file): body size (9.5pt), regular, flush left,
+% Addressee in the left window (see the top of this file): body size, regular, flush left,
 % no empty lines, at most 6 lines including a mention such as "Einschreiben".
 \newcommand{\programmaddressee}{%
 $if(to)$
-  \at{41.5}{58.31}{\parbox[t]{54.5mm}{\raggedright $to$}}%
+  \at{\programmleftleft}{\programmy{\programmlineaddressee}}{\parbox[t]{\programmaddresswidth}{\raggedright $to$}}%
 $endif$
 }
 
 % Title, set on the rule at 122mm; a long title runs upwards from the last line
 \newcommand{\programmtitleblock}{%
-  \at{122}{94.86}{\parbox[b]{78mm}{\raggedright\programmtitle $title$}}%
+  \at{\programmcolhead}{\programmy{\programmlinetitle}}{\parbox[b]{\programmtitlewidth}{\raggedright\programmtitle $title$}}%
 }
 
 % Footer (page 1 of an invoice): bank account and terms of payment
 \newcommand{\programmfooter}{%
 $if(invoice)$
-  \at{54.5}{268.48}{\parbox[t]{60mm}{\raggedright
+  \at{\programmtextleft}{\programmy{\programmlinefooter}}{\parbox[t]{\dimexpr\programmcolhead-2\programminset-\programmtextleft\relax}{\raggedright
     \printifset{\bankaccount}{\bankaccount}}}%
-  \at{122}{268.48}{\parbox[t]{78mm}{\raggedright
+  \at{\programmcolhead}{\programmy{\programmlinefooter}}{\parbox[t]{\programmtitlewidth}{\raggedright
     $if(terms)$$terms$$else$\progde{Zahlbar innert 30 Tagen ohne Abzug.}{Payable within 30 days without deduction.}$endif$}}%
 $endif$
 }
 
 % Header of subsequent pages: name in the same place as on page 1, but in the body size
-% (9.5pt bold) to keep the top line quiet; title, reference and page number beside it at 167mm
+% (bold) to keep the top line quiet; title, reference and page number beside it at 167mm
 \newcommand{\programmcontinuation}{%
-  \at{122}{12.62}{\parbox[t]{42mm}{\raggedright\bfseries\printifset{\name}{\name}}}%
-  \at{167}{12.62}{\parbox[t]{33mm}{\RaggedRight % as measured (\programmheadbox)
+  \at{\programmcolhead}{\programmy{\programmlinename}}{\parbox[t]{\programmsenderwidth}{\raggedright\bfseries\printifset{\name}{\name}}}%
+  \at{\programmcoltotal}{\programmy{\programmlinename}}{\parbox[t]{\programmrightwidth}{\raggedright % as measured (\programmheadbox)
     \programmrunninghead\\\thepage\,/\,\pageref{LastPage}}}%
 }
 
-% Fold mark for the second fold (the rule under the title lies on the first fold at 99mm)
-\newcommand{\programmfoldmark}{\hrulefrom{0}{3}{198}}
+% Fold mark for the second fold (the rule under the title lies on the first fold)
+\newcommand{\programmfoldmarkrule}{\hrulefrom{0pt}{\programmfoldmark}{2\programmfold}}
 
 % Grid: the full-width rule under the title, for invoices the column rules and the bottom rule
 \newcommand{\programmgrid}[1]{% #1: y of the top rule
-  \hrulefrom{0}{210}{#1}%
+  \hrulefrom{0pt}{\paperwidth}{#1}%
 $if(invoice)$
-  \vrulefrom{40}{#1}{263.48}%
-  \vrulefrom{53}{#1}{263.48}%
-  \vrulefrom{146}{#1}{263.48}%
-  \vrulefrom{167}{#1}{263.48}%
-  \hrulefrom{0}{210}{263.48}%
+  \vrulefrom{\programmcolquantity}{#1}{\programmbottomrule}%
+  \vrulefrom{\programmcoltext}{#1}{\programmbottomrule}%
+  \vrulefrom{\programmcolprice}{#1}{\programmbottomrule}%
+  \vrulefrom{\programmcoltotal}{#1}{\programmbottomrule}%
+  \hrulefrom{0pt}{\paperwidth}{\programmbottomrule}%
 $endif$
 }
 
-% Construction overlay (grid: true): the vertical lines, the 13pt baseline grid
-% (anchored at 104mm) and on page 1 the window of the C5/6 envelope (see the top of this file)
+% Construction overlay (grid: true): the vertical lines, the baseline grid (anchored at
+% line 0) and on page 1 the window of the envelope (see the top of this file)
 $if(grid)$
 \definecolor{programmgridline}{HTML}{00A0E0}
 \definecolor{programmzone}{HTML}{E0007A}
 \newcommand{\gridframe}[4]{% x1, y1, x2, y2
-  \put(#1,-#2){\rule{\dimexpr#3mm-#1mm\relax}{.3pt}}%
-  \put(#1,-#4){\rule{\dimexpr#3mm-#1mm\relax}{.3pt}}%
-  \put(#1,-#4){\rule{.3pt}{\dimexpr#4mm-#2mm\relax}}%
-  \put(#3,-#4){\rule{.3pt}{\dimexpr#4mm-#2mm\relax}}}
+  \at{#1}{#2}{\rule{\dimexpr#3-#1\relax}{.3pt}}%
+  \at{#1}{#4}{\rule{\dimexpr#3-#1\relax}{.3pt}}%
+  \at{#1}{#4}{\rule{.3pt}{\dimexpr#4-#2\relax}}%
+  \at{#3}{#4}{\rule{.3pt}{\dimexpr#4-#2\relax}}}
 \newcommand{\gridlabel}[3]{\at{#1}{#2}{\fontsize{5.5}{6.5}\selectfont #3}} % x, y (baseline), text
+\newcommand{\gridcolumn}[1]{\at{#1}{\paperheight}{\rule{.3pt}{\paperheight}}}
+\newcount\programmgridcount
+\newlength{\programmaddresstop}
+\setlength{\programmaddresstop}{\dimexpr\programmy{\programmlineaddressee}-\topskip\relax}
 \newcommand{\programmconstruction}{%
   {\color{programmgridline}%
-    \multiput(0,-104)(0,4.56898){23}{\rule{210mm}{.15pt}}% baselines above 104mm
-    \multiput(0,-108.56898)(0,-4.56898){41}{\rule{210mm}{.15pt}}% and below
-    \put(10,-297){\rule{.3pt}{297mm}}%
-    \put(40,-297){\rule{.3pt}{297mm}}%
-    \put(53,-297){\rule{.3pt}{297mm}}%
-    \put(122,-297){\rule{.3pt}{297mm}}%
-    \put(146,-297){\rule{.3pt}{297mm}}%
-    \put(167,-297){\rule{.3pt}{297mm}}%
-    \put(200,-297){\rule{.3pt}{297mm}}}%
+    \programmgridcount=-\numexpr\programmanchor/\programmline\relax
+    \loop % baselines, from the top of the page
+      \at{0pt}{\programmy{\programmgridcount}}{\rule{\paperwidth}{.15pt}}%
+      \advance\programmgridcount by 1
+    \ifdim\programmy{\programmgridcount}<\paperheight\repeat
+    \gridcolumn{\programmmarginleft}%
+    \gridcolumn{\programmcolquantity}%
+    \gridcolumn{\programmcoltext}%
+    \gridcolumn{\programmcolhead}%
+    \gridcolumn{\programmcolprice}%
+    \gridcolumn{\programmcoltotal}%
+    \gridcolumn{\programmcolright}}%
   \ifnum\value{page}=1
     {\color{programmzone}%
-      \put(41.5,-84){\color{programmzone!12}\rule{54.5mm}{28mm}}% address field
-      \gridframe{1}{39}{120}{99}% window, all positions of the sheet in the envelope
-      \gridframe{20}{54}{101}{84}% window, in every position of the sheet
-      \gridlabel{2}{42}{\progde{Fenster C5/6 links, alle Lagen des Briefbogens}{Window C5/6 left, all positions of the sheet}}%
-      \gridlabel{21}{87.5}{\progde{in jeder Lage im Fenster}{in the window in every position}}%
-      \gridlabel{42.5}{55.7}{\progde{Adressfeld}{Address field}}}%
+      \at{\programmleftleft}{\programmwindowinnerbottom}{\color{programmzone!12}% address field
+        \rule{\programmaddresswidth}{\dimexpr\programmwindowinnerbottom-\programmaddresstop\relax}}%
+      \gridframe{\programmwindowouterleft}{\programmwindowoutertop}{\programmwindowouterright}{\programmwindowouterbottom}% window, all positions of the sheet in the envelope
+      \gridframe{\programmwindowinnerleft}{\programmwindowinnertop}{\programmwindowinnerright}{\programmwindowinnerbottom}% window, in every position of the sheet
+      \gridlabel{\programmwindowouterleft+1mm}{\programmwindowoutertop+3mm}{\progde{Fenster C5/6 links, alle Lagen des Briefbogens}{Window C5/6 left, all positions of the sheet}}%
+      \gridlabel{\programmwindowinnerleft+1mm}{\programmwindowinnerbottom+3.5mm}{\progde{in jeder Lage im Fenster}{in the window in every position}}%
+      \gridlabel{\programmleftleft+1mm}{\programmaddresstop-.3mm}{\progde{Adressfeld}{Address field}}}%
   \fi
 }
 $else$
@@ -338,8 +451,7 @@ $else$
 $endif$
 
 \AddToShipoutPictureBG{%
-  \setlength{\unitlength}{1mm}%
-  \AtPageUpperLeft{\programmsize\hyphenpenalty=10000\exhyphenpenalty=10000
+  \AtPageUpperLeft{\programmsize\programmheadset
     \programmconstruction
     \ifnum\value{page}=1
       \programmletterhead
@@ -347,26 +459,26 @@ $endif$
       \programmaddressee
       \programmtitleblock
       \programmfooter
-      \programmfoldmark
-      \programmgrid{99}%
+      \programmfoldmarkrule
+      \programmgrid{\programmtitlerule}%
     \else
       \programmcontinuation
-      \programmgrid{\programmrulelater}% 5mm above the first invoice baseline, as on page 1
+      \programmgrid{\programmrulelater}% one rule gap above the first invoice line, as on page 1
     \fi}%
 }
 
-% Space above the text on page 1, in grid lines below the first baseline of later pages:
-% letter text 16 lines (108.57mm), invoice table head 16 lines (104mm).
+% Space above the text on page 1: from the first line of later pages down to \programmlinestart.
 % (\vspace* sits \topskip below the top margin and is followed by \parskip and \baselineskip
 % before a paragraph, by the strut height before a table; a long title moves the later pages,
 % not page 1, so \programmshift is taken off again)
-\newcommand{\firstpagestart}[1]{\vspace*{\dimexpr#1\programmline-\programmshift-\parskip-\baselineskip\relax}}
-\newcommand{\firstpagestarttable}[1]{\vspace*{\dimexpr#1\programmline-\programmshift-.7\baselineskip\relax}}
+\newcommand{\programmfirstpageskip}{\numexpr\programmlinestart-\programmlinestartlater\relax\programmline-\programmshift}
+\newcommand{\firstpagestart}{\vspace*{\dimexpr\programmfirstpageskip-\parskip-\baselineskip\relax}}
+\newcommand{\firstpagestarttable}{\vspace*{\dimexpr\programmfirstpageskip-.7\baselineskip\relax}}
 
 %----------------------------------------------------------------------------------------
 % INVOICE %
-% Columns match the rules at 40, 53, 146 and 167mm; the table starts at 10mm
-% (44.5mm left of the text column) and ends at 200mm (55.5mm right of it).
+% Columns match the rules at 40, 53, 146 and 167mm; the table runs from margin to margin
+% (10 to 200mm), each cell one inset inside its rules.
 \begin{luacode*}
 invoice = { sum = 0, sep = "’" }
 
@@ -406,23 +518,25 @@ end
 \newcommand{\progcurrency}{$if(currency)$$currency$$else$CHF$endif$}
 \AtBeginDocument{\progde{}{\directlua{invoice.sep = ","}}}
 
+% width of a cell between two rules
+\newcommand{\programmcell}[2]{\dimexpr#2-#1-2\programminset\relax}
 \newenvironment{invoicetable}{%
-  \setlength{\LTleft}{-44.5mm}%
-  \setlength{\LTright}{-55.5mm}%
+  \setlength{\LTleft}{\dimexpr\programmmarginleft-\programmtextleft\relax}%
+  \setlength{\LTright}{\dimexpr\programmtextright-\programmcolright\relax}%
   \setlength{\LTpre}{0pt}%
   \setlength{\LTpost}{0pt}%
   \setlength{\tabcolsep}{0pt}%
   \renewcommand{\arraystretch}{1}% rows on the baseline grid (\baselineskip is 0pt inside tables)
   \begin{longtable}{%
-    @{}>{\raggedleft\arraybackslash}p{28.5mm}@{\hspace{1.5mm}}% 10-40
-    @{\hspace{1.5mm}}>{\raggedright\arraybackslash}p{11.5mm}% 40-53
-    @{\hspace{1.5mm}}>{\raggedright\arraybackslash}p{90mm}@{\hspace{1.5mm}}% 53-146
-    @{\hspace{1.5mm}}>{\raggedleft\arraybackslash}p{18mm}@{\hspace{1.5mm}}% 146-167
-    @{\hspace{1.5mm}}>{\raggedleft\arraybackslash}p{30mm}@{\hspace{1.5mm}}% 167-200
+    @{\hspace{\programminset}}>{\raggedleft\arraybackslash}p{\programmcell{\programmmarginleft}{\programmcolquantity}}@{\hspace{\programminset}}%
+    @{\hspace{\programminset}}>{\RaggedRight\arraybackslash}p{\dimexpr\programmcell{\programmcolquantity}{\programmcoltext}+\programminset\relax}@{}% narrow: up to the rule
+    @{\hspace{\programminset}}>{\RaggedRight\arraybackslash}p{\programmcell{\programmcoltext}{\programmcolprice}}@{\hspace{\programminset}}%
+    @{\hspace{\programminset}}>{\raggedleft\arraybackslash}p{\programmcell{\programmcolprice}{\programmcoltotal}}@{\hspace{\programminset}}%
+    @{\hspace{\programminset}}>{\raggedleft\arraybackslash}p{\programmcell{\programmcoltotal}{\programmcolright}}@{\hspace{\programminset}}%
   }
   \invoicehead & \progde{Anzahl}{Qty} & \progde{betrifft}{Description}
-    & \multicolumn{1}{@{\hspace{1.5mm}}l}{\progde{à}{per} \progcurrency}
-    & \multicolumn{1}{@{\hspace{1.5mm}}l}{\progde{total}{Total} \progcurrency} \\
+    & \multicolumn{1}{@{\hspace{\programminset}}l}{\progde{à}{per} \progcurrency}
+    & \multicolumn{1}{@{\hspace{\programminset}}l}{\progde{total}{Total} \progcurrency} \\
   \noalign{\vskip\programmline}% one empty line
   \endhead
 }{%
@@ -463,7 +577,7 @@ $endif$
 \begin{document}
 
 $if(invoice)$
-\firstpagestarttable{16}
+\firstpagestarttable
 $if(items)$
 \begin{invoicetable}
 $for(items)$
@@ -477,7 +591,7 @@ $else$
 $endif$
 \par\prevdepth=.3\programmline % longtable drops the depth of its last row; restore it so the text follows on the grid
 $else$
-\firstpagestart{16}
+\firstpagestart
 $endif$
 $body$
 

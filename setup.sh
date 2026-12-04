@@ -257,8 +257,10 @@ fi
 step "The Finder Quick Action"
 info "Adds right-click → Quick Actions → Convert Markdown… for .md files in Finder."
 workflow="$HOME/Library/Services/Convert Markdown.workflow"
-installed_script="$workflow/Contents/Resources/pandoc_convert.sh"
-if [ -f "$installed_script" ] && cmp -s "$installed_script" "$CONVERT"; then
+resources="$workflow/Contents/Resources"
+if cmp -s "$resources/pandoc_convert.sh" "$CONVERT" &&
+    cmp -s "$resources/convert_quick_action.sh" "$REPO_DIR/finder/convert_quick_action.sh" &&
+    cmp -s "$resources/templates.txt" <(for t in "$TEMPLATES_DIR"/*.latex; do basename "$t" .latex; done); then
     ok "The Quick Action is installed and up to date."
 elif ask "$([ -d "$workflow" ] && echo "Update" || echo "Install") the Finder Quick Action?"; then
     "$REPO_DIR/finder/install.sh" >/dev/null && ok "Quick Action installed."

@@ -217,7 +217,7 @@ Invoice items, VAT and terms of payment are written in the YAML header the same 
 
 ### letter-programm.latex
 
-A letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955), set in Gerstner Programm on a grid of columns and 13 pt lines. The address fits a Swiss C5/6 window envelope (window left): at most six lines, a mention such as ``Einschreiben`` first, postcode and town last. The construction is described in the template.
+A letter and invoice after Karl Gerstner's invoice form for Clichés Schwitter AG (1955), set in Gerstner Programm on a grid of columns and 13 pt lines. The address fits a Swiss C5/6 window envelope (window left): at most six lines, a mention such as ``Einschreiben`` first, postcode and town last. The construction is described in the template. All measures (type sizes, baseline, columns, inset, rules, grid lines and envelope) are set under ``PARAMETERS`` at the top of the template; every position is derived from them.
 
 ```yaml
 to: addressee [line block, e.g. " |
@@ -229,6 +229,7 @@ reference: reference, repeated on later pages [e.g. "Nr. 2023.12.0004"]
 label: short bold word to the left of the sender's name [e.g. "Physik"]
 short-title: shorter title for the header of later pages
 grid: shows grid lines and the envelope window [true,false]
+csquotes: quotes after the language, e.g. «…» for "lang: de-CH" [true,false]
 ```
 
 With ``invoice: true`` the items are set in the columns of the original form, summed up (with VAT, if set), with the bank account (``\bankaccount``) and terms of payment at the foot:
