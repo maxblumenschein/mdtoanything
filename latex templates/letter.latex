@@ -449,9 +449,10 @@ end
 
 % "---" in the Markdown starts a new page: pandoc writes it as
 % \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}, so that rule becomes a page break
+\newcommand{\manualpagebreak}{\newpage}
 \NewCommandCopy{\originalrule}{\rule}
 \RenewDocumentCommand{\rule}{O{0pt} m m}{%
-  \ifdim\dimexpr#2\relax=0.5\linewidth \ifdim\dimexpr#3\relax=0.5pt \newpage\else\originalrule[#1]{#2}{#3}\fi
+  \ifdim\dimexpr#2\relax=0.5\linewidth \ifdim\dimexpr#3\relax=0.5pt \manualpagebreak\else\originalrule[#1]{#2}{#3}\fi
   \else\originalrule[#1]{#2}{#3}\fi}
 
 $if(cv)$
@@ -489,6 +490,8 @@ $if(cv)$
   \IfBooleanTF{#1}{\cvsubsection*{#3}}{\IfNoValueTF{#2}{\cvsubsection{#3}}{\cvsubsection[#2]{#3}}}%
   \cventrybegin{#3}}
 \AtEndDocument{\par\marks\cvsectionmark{}\cventryend}
+% a manual page break ("---") ends the section and entry, so no headings are repeated after it
+\renewcommand{\manualpagebreak}{\par\marks\cvsectionmark{}\marks\cventrymark{}\newpage}
 % If a page is shipped out inside a section or entry, the next page gets their headings on
 % top: they are set in \cvheadbox, its height is taken from the next page's text area and
 % the box is put above that page's text when the page is assembled
