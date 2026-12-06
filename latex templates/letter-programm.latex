@@ -85,6 +85,18 @@
 \usepackage{array} % used for tables
 \usepackage{calc}
 \usepackage{graphicx} % For including images
+% pandoc wraps images without a given size in \pandocbounded: scale them down to fit the text width and height
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi}
+\makeatother
 \usepackage{lastpage} % use for folio (all pages)
 \usepackage[hyphens]{url} % URLs and email addresses break after . @ / - and the like
 \usepackage[hidelinks]{hyperref} % cross-referencing commands
