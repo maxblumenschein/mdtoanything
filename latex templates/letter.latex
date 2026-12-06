@@ -14,6 +14,7 @@
 \usepackage{titlesec} % custom title fonts
 \usepackage{fontspec} % allow custom fonts
 \usepackage{luaotfload} % opentype custom fonts
+\usepackage{luacode} % Lua code (baseline grid, invoice items)
 \usepackage{setspace} % formating of text
 \usepackage{scrextend} % footnote-styling
 \usepackage{enumitem} % lists
@@ -45,6 +46,7 @@ $else$
 $endif$
   % or inside local tex directory:
 %\usepackage{user_variables_definition}
+\providecommand{\zipcity}{\zipcode\nobreakspace\city} % fallback for variable files without \zipcity
 
 % Page layout %
 \geometry{
@@ -89,98 +91,204 @@ BoldFont = ABCDiatypeMono-Medium.otf,
 BoldItalicFont  = ABCDiatypeMono-MediumItalic.otf]
 {ABCDiatypeMono-Regular.otf}
 
-% Define a custom mdframed environment with outer margins
-\newmdenv[
-    topline=false,
-    rightline=false,
-    bottomline=false,
-    leftline=false,
-    leftmargin=-2pt,  % Extends box leftward
-    rightmargin=-2pt, % Extends box rightward
-    innerleftmargin=2pt,
-    innerrightmargin=2pt,
-    innertopmargin=4pt,
-    innerbottommargin=4pt,
-	skipabove=0pt,
-	skipbelow=0pt,
-    backgroundcolor=black,
-    fontcolor=white,
-    ignorelastdescenders=true  % Ignores descenders when calculating box height
-]{shadedpar}
+% BASELINE GRID %
+% Every line of body text sits on a grid of \gridstep (the body text's \baselineskip),
+% starting at the first line of the text area (\topskip). All vertical spaces are whole
+% grid steps; taller lines and boxes (images, formulas, the address block) are moved down
+% to the next grid line by the LuaTeX hook below. Footnotes have their own grid (FOOTNOTES).
+\newlength{\gridstep}
+\setlength{\gridstep}{\baselineskip}
+\directlua{gridstep = \number\gridstep}
+\raggedbottom % pages are never stretched, so lines keep their grid position
+\begin{luacode*}
+-- the interline glue TeX puts between two lines makes the distance between their
+-- baselines a whole multiple of \baselineskip: one step normally, more steps where
+-- a line or box is too tall or too deep for a single step
+local hlist, vlist, rule, glue, kern = node.id("hlist"), node.id("vlist"), node.id("rule"), node.id("glue"), node.id("kern")
+-- the last box in a list and the distance from its baseline to the end of the list
+local function lastbox(head)
+  local found, distance = nil, 0
+  for n in node.traverse(head) do
+    if n.id == hlist or n.id == vlist then found, distance = n, n.depth
+    elseif n.id == glue then distance = distance + n.width
+    elseif n.id == kern then distance = distance + n.kern
+    elseif n.id == rule then distance = distance + n.height + n.depth
+    end
+  end
+  return found, distance
+end
+luatexbase.add_to_callback("append_to_vlist_filter", function(box, location, prevdepth, mirrored)
+  local height, depth = box.height, box.depth
+  if mirrored then height, depth = depth, height end
+  -- the main vertical list (the text column) is always on the body grid, whatever
+  -- \baselineskip is (tables switch it off), other lists use their own \baselineskip
+  local skip = (tex.nest.ptr == 0 and gridstep) or tex.baselineskip.width
+  if prevdepth <= -65536000 then
+    -- \prevdepth ignored (after a rule, \nointerlineskip, or a table's rows): find the
+    -- last line of the list (on the main vertical list, possibly already on the page)
+    -- and put the box on a grid line below it
+    local found, distance = lastbox(tex.nest.top.head)
+    if not found and tex.nest.ptr == 0 then
+      local onpage, pagedistance = lastbox(tex.lists.page_head)
+      found, distance = onpage, pagedistance + distance
+    end
+    if not found or skip <= 0 then
+      return box, depth
+    end
+    local gap = math.ceil((distance + height) / skip) * skip - distance - height
+    local g = node.new("glue", 2)
+    g.width = gap
+    g.next = box
+    box.prev = g
+    return g, depth
+  end
+  local gap = skip - prevdepth - height
+  if gap < tex.lineskiplimit then
+    if skip > 0 then
+      local steps = math.ceil((prevdepth + height + tex.lineskip.width) / skip)
+      gap = steps * skip - prevdepth - height
+    else -- no grid, e.g. after \offinterlineskip
+      gap = tex.lineskip.width
+    end
+  end
+  local g = node.new("glue", 2) -- subtype 2: baselineskip glue
+  g.width = gap
+  g.next = box
+  box.prev = g
+  return g, depth
+end, "baseline grid")
 
-% Define a custom mdframed environment with outer margins
-\newmdenv[
-    topline=true,
-    rightline=false,
-    bottomline=true,
-    leftline=false,
-    leftmargin=-2pt,  % Extends box leftward
-    rightmargin=-2pt, % Extends box rightward
-    innerleftmargin=2pt,
-    innerrightmargin=2pt,
-    innertopmargin=4pt,
-    innerbottommargin=4pt,
-	skipabove=0pt,
-	skipbelow=0pt,
-    ignorelastdescenders=true  % Ignores descenders when calculating box height
-]{borderpar}
+-- a line taller than \topskip at the top of a page has its baseline below \topskip:
+-- move it down to the next grid line (called on \box255 when a page is assembled)
+function gridtop(boxnumber)
+  local box = tex.box[boxnumber]
+  if not box then return end
+  local skip, top = gridstep or tex.baselineskip.width, tex.topskip.width
+  local y = 0
+  for item in node.traverse(box.list) do
+    local t = node.type(item.id)
+    if t == "glue" then
+      y = y + item.width
+    elseif t == "kern" then
+      y = y + item.kern
+    elseif t == "hlist" or t == "vlist" or t == "rule" then
+      local off = (y + item.height - top) % skip
+      if y + item.height > top and off > 655 then -- more than 0.01pt off the grid
+        local kern = node.new("kern")
+        kern.kern = skip - off
+        box.list = node.insert_before(box.list, item, kern)
+      end
+      return
+    end
+  end
+end
+\end{luacode*}
+\makeatletter
+\newif\ifgridtopdone % set when the top of the page was already corrected
+\pretocmd{\@makecol}{\ifgridtopdone\global\gridtopdonefalse\else\directlua{gridtop(255)}\fi}{}{}
+\makeatother
 
-\newcommand{\framedsection}[1]{%
-  \vspace{-1.5em}
-  \begin{shadedpar}
-    \normalfont #1 \\
-  \end{shadedpar}
-  \vspace{-1.73em}
-}
-
-\newcommand{\framedsubsection}[1]{%
-  \vspace{-2.15em}
-  \begin{borderpar}
-    \normalfont #1 \\
-  \end{borderpar}
-  \vspace{-2.36em}%-2.36
-}
+% bar behind a heading or the title, from 4pt below the last baseline to one grid step
+% minus 4pt above the first one, so bars on consecutive lines touch
+\makeatletter
+\newcommand{\gridbar}[2]{% #1: \barfill or \barrules, #2: text (one or more lines); leaves the paragraph open
+  \setbox\z@\vbox{\parskip\z@\hsize\linewidth\noindent\strut{#2}\strut\par}%
+  \dimen@\dimexpr\ht\z@+\dp\z@\relax % lines x \gridstep
+  \noindent\makebox[0pt][l]{\hspace*{-2pt}\raisebox{\dimexpr\gridstep-4pt-\dimen@\relax}[0pt][0pt]{%
+    #1{\dimexpr\linewidth+4pt\relax}{\dimen@}}}%
+  \strut{#2}\strut}
+\makeatother
+\newcommand{\barfill}[2]{\rule{#1}{#2}}
+\newcommand{\barrules}[2]{\rlap{\rule{#1}{0.4pt}}\rule[\dimexpr#2-0.4pt\relax]{#1}{0.4pt}}
+\newcommand{\framedsection}[1]{\gridbar\barfill{\color{white}#1}}
+\newcommand{\framedsubsection}[1]{\gridbar\barrules{#1}}
 
 % BODY %
 	\setlength{\parindent}{0pt} % Paragraph indentation
-	\setlength{\parskip}{1em} % Vertical space between paragraphs
+	\setlength{\parskip}{\gridstep} % Vertical space between paragraphs: one empty grid line
 	\setlength{\emergencystretch}{3em} %parameter for justification
+	\clubpenalty=10000 \widowpenalty=10000 % no single line of a paragraph alone at the top or bottom of a page
+	\makeatletter\@clubpenalty\clubpenalty\makeatother % the value LaTeX restores after headings
+	\makeatletter\pretocmd{\@xcentercr}{\nobreak}{}{}\makeatother % no page break at \\ (ends a paragraph in ragged-right text), e.g. in the sign-off
+	% display formulas: one empty grid line above and below (set for each display,
+	% since every font size command resets these spaces). A formula in a paragraph of its
+	% own (as pandoc writes it) starts with an empty line, which takes the grid line of the
+	% formula: no space above it, and the next paragraph's \parskip gives the space below.
+	% \[ is LaTeX's, without \nointerlineskip, which would take that empty line off the grid
+\makeatletter
+	\newif\ifgrid@owndisplay
+	\DeclareRobustCommand\[{%
+		\relax\ifmmode\@badmath\else
+			\ifvmode\global\grid@owndisplaytrue\makebox[.6\linewidth]{}\fi
+			$$$$% (each $$ is a literal dollar in a Pandoc template)
+		\fi}
+	\AtBeginDocument{\everydisplay\expandafter{\the\everydisplay
+		\ifgrid@owndisplay
+			\abovedisplayskip-\gridstep \abovedisplayshortskip-\gridstep
+			\belowdisplayskip\z@ \belowdisplayshortskip\z@
+			\global\grid@owndisplayfalse
+		\else
+			\abovedisplayskip\gridstep \abovedisplayshortskip\gridstep
+			\belowdisplayskip\gridstep \belowdisplayshortskip\gridstep
+		\fi}}
+\makeatother
 
 % HEADINGS %
-	% hack to remove the the space inserted by \parskip after headings
-		\usepackage{xpatch}
-		\xapptocmd{\sectionlinesformat}{\vspace*{-\parskip}}{}{}
-	% font-size
-		\titleformat{\section}
+	% one grid line each; the heading paragraph's \parskip gives the empty line above it,
+	% the after-space of -\parskip puts the next line directly below it
+		\titleformat{\section}[block]
 		{} % No additional formatting
 		{} % No label (removes the section number)
 		{0pt} % Space between label and title
-		{\framedsection} % Use the framed section command
-		\titleformat{\subsection}
+		{\framedsection} % black bar
+		\titleformat{\subsection}[block]
 		{} % No additional formatting
 		{} % No label (removes the section number)
 		{0pt} % Space between label and title
-		{\framedsubsection} % Use the framed section command
-		\titleformat{\subsubsection}
+		{\framedsubsection} % rules above and below
+		\titleformat{\subsubsection}[block]
 		{} % No additional formatting
 		{} % No label (removes the section number)
 		{0pt} % Space between label and title
-		{\textbf} % Use the framed section command
+		{\bfseries} % bold
 	% spacing
-		\titlespacing\section{0pt}{\parskip}{-\parskip} % -4.8\parskip = quick-hack for spacing (some space seems to be added inside "shadedpar","borderpar" or "\framedsection" or "\framedsubsection")
-		\titlespacing\subsection{0pt}{\parskip}{-\parskip} % -3.3\parskip = quick-hack for spacing (some space seems to be added inside "shadedpar","borderpar" or "\framedsection" or "\framedsubsection")
-		\titlespacing\subsubsection{0pt}{\parskip}{-\parskip}
+		\titlespacing*\section{0pt}{0pt}{-\parskip}
+		\titlespacing*\subsection{0pt}{0pt}{-\parskip}
+		\titlespacing*\subsubsection{0pt}{0pt}{-\parskip}
 
 %----------------------------------------------------------------------------------------
 % TABLE %
 \newcounter{none} % for longtables without a caption label
-\AtBeginEnvironment{longtable}{\fontsize{9}{10}\info\selectfont\addfontfeature{Numbers={Lining,Monospaced}}}
+\AtBeginEnvironment{longtable}{\def\baselinestretch{1}\fontsize{9}{\gridstep}\info\selectfont\addfontfeature{Numbers={Lining,Monospaced}}}
 \setlength\heavyrulewidth{0.5 pt}
 \setlength\lightrulewidth{0.25 pt}
+% one empty grid line above and below a table, rows one grid step apart
+\setlength{\LTpre}{\gridstep}
+\setlength{\LTpost}{0pt} % the next paragraph's \parskip gives the empty line
+% rules take no space, so they don't move the rows off the grid: each lies at the
+% bottom of the row above it, followed by an empty box with that row's depth, so the
+% next row or paragraph is placed as if the rule weren't there
+\makeatletter
+\newcommand{\gridrule}[1]{\noalign{%
+  \dimen@\prevdepth \ifdim\dimen@<\z@ \dimen@\z@ \fi
+  \hrule\@height#1\vskip-\dimexpr#1+\dimen@\relax
+  \hbox{\vrule\@height\z@\@depth\dimen@\@width\z@}}}
+\renewcommand{\toprule}{\gridrule\heavyrulewidth}
+\renewcommand{\midrule}{\gridrule\lightrulewidth}
+\renewcommand{\bottomrule}{\gridrule\heavyrulewidth}
+\makeatother
 
-\AtBeginEnvironment{quote}{\small}
+% QUOTES % smaller text on the body grid, one empty line above and below
+\makeatletter
+\renewenvironment{quote}{%
+  \list{}{\rightmargin\leftmargin \topsep\z@ \partopsep\z@ \parsep\gridstep}%
+  \item\relax\def\baselinestretch{1}\fontsize{10}{\gridstep}\selectfont}
+  {\endlist}
+\makeatother
 
-% LISTS %
+% LISTS % one empty grid line above and below, items one grid step apart (also in
+% loose lists, which pandoc writes without \tightlist)
+\setlist{topsep=0pt, partopsep=0pt, itemsep=0pt, parsep=0pt}
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 
@@ -208,7 +316,7 @@ BoldItalicFont  = ABCDiatypeMono-MediumItalic.otf]
             \info
             \printifset{\name}{\name \hfill\break}%
             \printifset{\street}{\street \hfill\break}%
-            \printifset{\zipcode}{\zipcode\nobreakspace\city \bigskip\hfill\break}%
+            \printifset{\city}{\zipcity \bigskip\hfill\break}%
             \printifset{\phone}{\phone \hfill\break}%
             \printifset{\email}{\email \hfill}%
             \printifset{\webpage}{\break\webpage}%
@@ -223,7 +331,7 @@ BoldItalicFont  = ABCDiatypeMono-MediumItalic.otf]
             \info
             \printifset{\name}{\name \hfill\break}%
             \printifset{\street}{\street \hfill\break}%
-            \printifset{\zipcode}{\zipcode\nobreakspace\city \bigskip\hfill\break}%
+            \printifset{\city}{\zipcity \bigskip\hfill\break}%
             \printifset{\phone}{\phone \hfill\break}%
             \printifset{\email}{\email \hfill}%
             \printifset{\webpage}{\break\webpage}%
@@ -264,14 +372,23 @@ BoldItalicFont  = ABCDiatypeMono-MediumItalic.otf]
 %----------------------------------------------------------------------------------------
 % FOOTNOTES %
 
-	% spacing between footlinerule and footnotes
+	% footnotes have their own grid of \footgridstep (their \baselineskip): they sit at the
+	% bottom of the text area with the last line on its bottom edge, all lines one step apart,
+	% and the rule one step above the first line
 \makeatletter
-\def\footnoterule{\kern-8\p@
-  \kern 0.5\baselineskip
-  \hrule \kern 6.475\p@} % baseline as spacing (11pt*1.25=13.75pt)\hrule is .4pt high
+\newlength{\footgridstep}
+\AtBeginDocument{%
+  {\def\baselinestretch{1}\footnotesize\global\footgridstep\baselineskip}% footnotes are single spaced (setspace)
+  \global\skip\footins\footgridstep}% no stretch, so pages are filled before they break
+\pretocmd{\@makecol}{\skip\footins\dimexpr\footgridstep\relax plus 1fill}{}{}% when the page is assembled, the fill pushes the footnotes down
+\def\footnoterule{% takes no space: the rule lies one step above the first footnote's baseline
+  \kern-\dimexpr0.4pt+\footgridstep*3/10\relax
+  \hrule\@height0.4pt
+  \kern\dimexpr\footgridstep*3/10\relax}
 	% footnote layout: number at 0.5bs, text at 2bs; leftskip sets all lines, llap places mark behind
 	% bottom mark: normal (no superscript), lining tabular figures, same size as footnote text
 \long\def\@makefntext#1{%
+  \footnotesep\ht\strutbox % first line one step below the last line of the footnote above
   \leftskip 2\baselineskip
   \noindent
   \llap{\makebox[2\baselineskip][l]{%
@@ -283,7 +400,6 @@ BoldItalicFont  = ABCDiatypeMono-MediumItalic.otf]
 
 %----------------------------------------------------------------------------------------
 % INVOICE ITEMS % (YAML "items": qty, text, price, amount; amount = qty x price if not given)
-\usepackage{luacode}
 \begin{luacode*}
 invoice = { sum = 0, sep = "’" }
 
@@ -330,6 +446,88 @@ end
     & \directlua{tex.sprint(invoice.amount)} \\
 }
 
+
+% "---" in the Markdown starts a new page: pandoc writes it as
+% \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}, so that rule becomes a page break
+\NewCommandCopy{\originalrule}{\rule}
+\RenewDocumentCommand{\rule}{O{0pt} m m}{%
+  \ifdim\dimexpr#2\relax=0.5\linewidth \ifdim\dimexpr#3\relax=0.5pt \newpage\else\originalrule[#1]{#2}{#3}\fi
+  \else\originalrule[#1]{#2}{#3}\fi}
+
+$if(cv)$
+%----------------------------------------------------------------------------------------
+% CV ENTRIES % (an entry is a "##" heading with the text up to the next heading)
+% An entry moves to the next page if it does not fit on the current one; only an entry
+% longer than a page breaks. A page that continues a section ("#") starts with the
+% section's heading, and if it continues an entry also with the entry's heading.
+\makeatletter
+% CV photo on the grid: 10 grid lines high, from the cap height of the first line of the
+% CV head to the baseline of its tenth line; a photo wider than its 40mm column is
+% cropped equally on both sides
+\newsavebox{\cvphotobox}
+\newlength{\cvphotoheight}
+\newlength{\cvphototrim}
+\newcommand{\cvphoto}[1]{%
+  \setlength{\cvphotoheight}{\dimexpr9\gridstep+\fontcharht\font`H\relax}%
+  \sbox{\cvphotobox}{\includegraphics[height=\cvphotoheight]{#1}}%
+  \ifdim\wd\cvphotobox>\linewidth
+    \setlength{\cvphototrim}{\dimexpr(\wd\cvphotobox-\linewidth)/2\relax}%
+    \sbox{\cvphotobox}{\adjustbox{trim=\cvphototrim{} 0pt \cvphototrim{} 0pt, clip}{\usebox{\cvphotobox}}}%
+  \fi
+  \raisebox{-\dimexpr\cvphotoheight-\fontcharht\font`H\relax}{\usebox{\cvphotobox}}}
+
+\newmarks\cvsectionmark % heading of the current section, empty between sections
+\newmarks\cventrymark % heading of the current entry, empty between entries
+\newcommand{\cventrybegin}[1]{\marks\cventrymark{\unexpanded{#1}}}
+\newcommand{\cventryend}{\par\marks\cventrymark{}\if@nobreak\else\filbreak\fi} % not directly after a heading
+\NewCommandCopy{\cvsection}{\section}
+\NewCommandCopy{\cvsubsection}{\subsection}
+\RenewDocumentCommand{\section}{s o m}{\par\marks\cvsectionmark{}\cventryend
+  \IfBooleanTF{#1}{\cvsection*{#3}}{\IfNoValueTF{#2}{\cvsection{#3}}{\cvsection[#2]{#3}}}%
+  \marks\cvsectionmark{\unexpanded{#3}}}
+\RenewDocumentCommand{\subsection}{s o m}{\cventryend
+  \IfBooleanTF{#1}{\cvsubsection*{#3}}{\IfNoValueTF{#2}{\cvsubsection{#3}}{\cvsubsection[#2]{#3}}}%
+  \cventrybegin{#3}}
+\AtEndDocument{\par\marks\cvsectionmark{}\cventryend}
+% If a page is shipped out inside a section or entry, the next page gets their headings on
+% top: they are set in \cvheadbox, its height is taken from the next page's text area and
+% the box is put above that page's text when the page is assembled
+\newbox\cvheadbox
+\newif\ifcvcontinued
+\newcommand{\cvcontinued}{\IfLanguageName{english}{(continued)}{(Fortsetzung)}}
+\newcommand{\cvcontinuedheading}[2]{% #1: section heading, #2: entry heading (each may be empty)
+  \edef\cvrestorenobreak{\if@nobreak\noexpand\@nobreaktrue\else\noexpand\@nobreakfalse\fi}%
+  \global\setbox\cvheadbox\vbox{%
+    \hrule\@height\z@ % keeps the space below at the top of the box
+    \kern\dimexpr\topskip-\ht\strutbox-\parskip\relax % first line at \topskip, as at the top of a page (which drops \parskip)
+    \@nobreaktrue % no space above the heading
+    \if\relax\detokenize{#1}\relax\else\cvsection*{#1 \cvcontinued}\fi
+    \if\relax\detokenize{#2}\relax\else\cvsubsection*{#2 \cvcontinued}\fi
+    \xdef\cvheaddepth{\the\prevdepth}}%
+  \cvrestorenobreak
+  % the next page's first line lies where the paragraph after the heading would start
+  \global\setbox\cvheadbox\vbox to\dimexpr\ht\cvheadbox+\parskip+\baselineskip-\cvheaddepth-\topskip\relax{%
+    \unvbox\cvheadbox\vss}%
+  \global\cvcontinuedtrue}
+\apptocmd{\@opcol}{%
+  \edef\cvsectionnow{\unexpanded\expandafter{\botmarks\cvsectionmark}}%
+  \edef\cventrynow{\unexpanded\expandafter{\botmarks\cventrymark}}%
+  \ifx\cvsectionnow\@empty \ifx\cventrynow\@empty \else \cvcontinuedfrommarks \fi
+  \else \cvcontinuedfrommarks \fi}{}{}
+\newcommand{\cvcontinuedfrommarks}{%
+  \edef\cvnext{\noexpand\cvcontinuedheading{\unexpanded\expandafter{\cvsectionnow}}{\unexpanded\expandafter{\cventrynow}}}%
+  \cvnext}
+\apptocmd{\@startcolumn}{\ifcvcontinued\global\advance\@colroom-\ht\cvheadbox\fi}{}{}
+\pretocmd{\@makecol}{%
+  \ifcvcontinued
+    \directlua{gridtop(255)}% before the headings go on top
+    \setbox\@cclv\vbox{\box\cvheadbox\unvbox\@cclv}%
+    \global\gridtopdonetrue
+    \global\cvcontinuedfalse
+  \fi}{}{}
+\makeatother
+$endif$
+
 %----------------------------------------------------------------------------------------
 
 \begin{document}
@@ -346,20 +544,16 @@ $if(to)$
         $to$
 	}
 \end{minipage}
-\vspace{2\baselineskip}
+\vspace{\gridstep} % with the title's \parskip, two grid lines below the address block
 $endif$
 
 %----------------------------------------------------------------------------------------
 %	TITLE
 %----------------------------------------------------------------------------------------
 
-\begin{FlushLeft}
-	\begin{shadedpar}
-		{$title$}
-		\hfill
-		\fontsize{7}{9}\info\selectfont{$date$$if(reference)$, $reference$$endif$} \\
-	\end{shadedpar}
-	\vspace{1\baselineskip}
+\RaggedRight
+\gridbar\barfill{\color{white}$title$\hfill{\fontsize{7}{9}\info\selectfont $date$$if(reference)$, $reference$$endif$}}\par
+\vspace{\gridstep}
 
 %----------------------------------------------------------------------------------------
 %	CV HEAD
@@ -369,22 +563,20 @@ $if(cv)$
 \begin{minipage}[t][][t]{120mm} % Reduce width slightly if needed
     \printifset{\name}{\name \\}%
     \printifset{\street}{\street \\}%
-    \printifset{\zipcode}{\zipcode\nobreakspace\city \\}%
-    \bigskip
+    \printifset{\city}{\zipcity \\}%
+    \vspace{\gridstep}
     \printifset{\born}{\born \\}%
     \printifset{\phone}{\phone \\}%
     \printifset{\email}{\email \\}%
     \printifset{\webpage}{\webpage \\}%
-    \bigskip
+    \vspace{\gridstep}
     $skills$
 \end{minipage}
 \ifdefined\portraitpath\ifx\portraitpath\empty\else%
 \hfill
-\vspace{0pt} % Forces minipage to start exactly at the top
-\begin{minipage}[t][][t]{40mm}
-    \vspace{-3mm} % Forces minipage to start exactly at the top
-    \includegraphics[height=50mm, width=40mm, clip, keepaspectratio, max width=\linewidth]{\portraitpath}
-    \end{minipage}%
+\begin{minipage}[t]{40mm}
+    \cvphoto{\portraitpath}%
+\end{minipage}%
 \fi\fi
 $endif$
 
@@ -411,7 +603,7 @@ $endif$
 \bottomrule
 \end{longtable}
 $if(terms)$
-{\fontsize{9}{10}\info\selectfont $terms$\par}
+{\def\baselinestretch{1}\fontsize{9}{\gridstep}\info\selectfont $terms$\par}
 $endif$
 $endif$
 
@@ -423,7 +615,5 @@ $body$
 %----------------------------------------------------------------------------------------
 %	SIGNATURE
 %----------------------------------------------------------------------------------------
-
-\end{FlushLeft}
 
 \end{document}

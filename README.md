@@ -40,6 +40,7 @@ Change the corresponding variables to your individual data:
 \def\street{Otto-​Stern-Weg 5}
 \def\city{Zürich}
 \def\zipcode{CH-8093}
+\def\zipcity{\zipcode\nobreakspace\city} % order as written in the address's country, e.g. \city\nobreakspace\zipcode
 \def\phone{+41 78 881 86 11}
 \def\email{albert.einstein@phys.ethz.ch}
 ```

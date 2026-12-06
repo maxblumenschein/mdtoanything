@@ -111,6 +111,7 @@ $else$
 $endif$
   % or inside local tex directory:
 %\usepackage{user_variables_definition}
+\providecommand{\zipcity}{\zipcode\nobreakspace\city} % fallback for variable files without \zipcity
 \providecommand{\printifset}[2]{\ifdefined#1\ifx#1\empty\else#2\fi\fi}
 
 % PAGE LAYOUT %
@@ -250,7 +251,7 @@ BoldItalicFont = Gerstner Programm Bold Italic.otf]
   \printifset{\department}{\department}}
 \newcommand{\programmaddress}{%
   \printifset{\street}{\street\\}%
-  \printifset{\zipcode}{\zipcode\nobreakspace}\printifset{\city}{\city}}
+  \printifset{\city}{\zipcity}}
 \newcommand{\programmurl}[1]{\expandafter\nolinkurl\expandafter{#1}} % breaks after . @ / -, without a hyphen
 \newcommand{\programmcontact}{%
   \printifset{\phone}{\phone\\}%
@@ -571,6 +572,14 @@ $else$
   \invoicesum{\progde{Total}{Total} \progcurrency}{\directlua{tex.sprint(invoice.fmt(invoice.sum))}}
 $endif$
 }
+
+
+% "---" in the Markdown starts a new page: pandoc writes it as
+% \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}, so that rule becomes a page break
+\NewCommandCopy{\originalrule}{\rule}
+\RenewDocumentCommand{\rule}{O{0pt} m m}{%
+  \ifdim\dimexpr#2\relax=0.5\linewidth \ifdim\dimexpr#3\relax=0.5pt \newpage\else\originalrule[#1]{#2}{#3}\fi
+  \else\originalrule[#1]{#2}{#3}\fi}
 
 %----------------------------------------------------------------------------------------
 

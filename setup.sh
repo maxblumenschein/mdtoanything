@@ -64,6 +64,40 @@ font_found() {
     return 1
 }
 
+# Variables (\def\name) defined in file $1 but not in file $2, one name per line;
+# a commented-out definition in $2 counts as defined
+missing_variables() {
+    local name
+    grep -o '^\\def\\[A-Za-z]*' "$1" | sed 's/^\\def\\//' | while read -r name; do
+        grep -Eq "^[[:space:]]*%*[[:space:]]*\\\\def\\\\$name([^A-Za-z]|$)" "$2" || echo "$name"
+    done
+}
+
+# The definition of variable $2 in file $1, with the comment lines directly
+# above it and the commented-out alternatives (%\def\name…) directly below it
+variable_block() {
+    awk -v name="$2" '
+        { line[NR] = $0 }
+        function defines(s, prefix,   p, c) {
+            p = prefix "\\def\\" name
+            if (substr(s, 1, length(p)) != p) return 0
+            c = substr(s, length(p) + 1, 1)
+            return c !~ /[A-Za-z]/
+        }
+        END {
+            for (i = 1; i <= NR && !defines(line[i], ""); i++);
+            if (i > NR) exit
+            for (s = i; s > 1 && line[s - 1] ~ /^%/ && line[s - 1] !~ /^%\\def/; s--);
+            # the definition may span several lines: end where its braces close
+            for (e = i; e <= NR; e++) {
+                depth += gsub(/{/, "{", line[e]) - gsub(/}/, "}", line[e])
+                if (depth <= 0) break
+            }
+            while (e < NR && defines(line[e + 1], "%")) e++
+            for (j = s; j <= e; j++) print line[j]
+        }' "$1"
+}
+
 # ---------------------------------------------------------------------------
 
 clear 2>/dev/null
@@ -197,6 +231,19 @@ if [ ! -f "$variables" ]; then
     ok "Created your personal details file: ~/.pandoc/templates/user_variables_definition.tex"
 else
     ok "Your personal details file exists: ~/.pandoc/templates/user_variables_definition.tex"
+    # Settings added to the templates since the file was created
+    missing=$(missing_variables "$TEMPLATES_DIR/user_variables_definition.tex" "$variables")
+    if [ -n "$missing" ]; then
+        warn "Your personal details file is missing new settings: $(sed 's/^/\\/' <<<"$missing" | paste -sd ' ' -)"
+        if ask "Add them with their default values (your details stay unchanged)?"; then
+            {
+                printf '\n%% added by setup.sh\n'
+                while read -r name; do
+                    variable_block "$TEMPLATES_DIR/user_variables_definition.tex" "$name"
+                done <<<"$missing"
+            } >>"$variables" && ok "Added the new settings at the end of the file."
+        fi
+    fi
 fi
 if grep -q "Albert Einstein" "$variables"; then
     warn "It still contains the example details (Albert Einstein)."

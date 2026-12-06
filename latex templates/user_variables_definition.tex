@@ -8,6 +8,10 @@
 \def\street{Otto-​Stern-Weg 5}
 \def\city{Zürich}
 \def\zipcode{CH-8093}
+% order of zip code and city in the address, as written in its country
+\def\zipcity{\zipcode\nobreakspace\city}    % CH, DE, FR, …: CH-8093 Zürich
+%\def\zipcity{\city\nobreakspace\zipcode}   % UK, …:          London SW1A 1AA
+%\def\zipcity{\city, \zipcode}              % US, …:          Washington, DC 20004
 \def\phone{+41 78 881 86 11}
 \def\email{albert.einstein@phys.ethz.ch}
 \def\webpage{albert-einstein.ch}
