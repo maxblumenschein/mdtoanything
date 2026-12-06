@@ -3,6 +3,7 @@
 # Usage:
 #   pandoc_convert                                   interactive prompts
 #   pandoc_convert [-f format] [-t template] [-o output] input.md [more.md ...]
+#   (template: a name such as letter.latex, or a path to a template file)
 
 # Default template path and template
 default_template_path="$HOME/.pandoc/templates/"
@@ -87,6 +88,12 @@ show_command() {
 # Resolve the template file to a URL or local path (sets template_path)
 resolve_template() {
     local template_file="$1" input_dir="$2"
+
+    # A path to an existing file is used as is (examples/build uses the repository's templates)
+    if [[ "$template_file" == */* ]] && [ -f "$template_file" ]; then
+        template_path="$(cd "$(dirname "$template_file")" && pwd)/$(basename "$template_file")"
+        return 0
+    fi
 
     # Try to find the template online
     local online_template_url="https://raw.githubusercontent.com/maxblumenschein/mdtoanything/refs/heads/main/latex%20templates/$template_file"

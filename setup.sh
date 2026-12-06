@@ -184,7 +184,6 @@ if command -v lualatex >/dev/null 2>&1; then
     missing_sty=""
     for sty in $(grep -ho '\\usepackage\(\[[^]]*\]\)\?{[^}]*}' "$TEMPLATES_DIR"/*.latex |
         sed 's/.*{\(.*\)}/\1/' | tr ',' '\n' | sort -u); do
-        [ "$sty" == "user_variables_definition" ] && continue
         kpsewhich "$sty.sty" >/dev/null 2>&1 || missing_sty="$missing_sty $sty"
     done
     if [ -z "$missing_sty" ]; then

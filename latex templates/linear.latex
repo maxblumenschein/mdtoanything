@@ -41,8 +41,6 @@ $else$
 \input{\string~/.pandoc/templates/user_variables_definition.tex}%Mac
 %\input{\string~/AppData/Roaming/pandoc/templates/user_variables_definition.tex}%Windows
 $endif$
-  % or inside local tex directory:
-%\usepackage{user_variables_definition}
 \providecommand{\zipcity}{\zipcode\nobreakspace\city} % fallback for variable files without \zipcity
 
 % page layout %

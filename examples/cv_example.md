@@ -1,73 +1,68 @@
 ---
-title: CV
+title: Lebenslauf
 
 lang: de
 custom_author: true
 
 cv: true
-skills: |
-  | Sprachen: Deutsch (Muttersprache), Englisch (C1)
 ---
-# Berufliche Aktivitäten
+# Berufliche Tätigkeit
 
-## 1901--1909: Technischer Assistent und Patentprüfer, Schweizer Patentamt, Bern
-Arbeitete als technischer Assistent, befasste sich mit der Prüfung von Patenten und technischen Dokumenten.
-Entwicklung von wissenschaftlichen Theorien, die später zu den Arbeiten der speziellen Relativitätstheorie führten.
+## seit 1933: Professor, Institute for Advanced Study, Princeton
+Forschung zur einheitlichen Feldtheorie und zu den Grundlagen der Quantenmechanik.
 
-## 1905: Veröffentlichung der speziellen Relativitätstheorie
-Veröffentlichung der bahnbrechenden Arbeit "Zur Elektrodynamik bewegter Körper" in der Annalen der Physik.
-Einführung der berühmten Gleichung \( E = mc^2 \).
+## 1914--1933: Mitglied der Preussischen Akademie der Wissenschaften, Berlin
+Professor an der Universität Berlin ohne Lehrverpflichtung; ab 1917 Direktor des Kaiser-Wilhelm-Instituts für Physik. Abschluss der allgemeinen Relativitätstheorie 1915.
 
-## 1911--1913: Professor an der Deutschen Universität Prag
-Lehrtätigkeit in Prag, wo Einstein die theoretische Physik weiterentwickelte.
-Forschung zur Entstehung des Fotoelektrischen Effekts, was ihm später den Nobelpreis einbrachte.
+## 1912--1914: Professor für theoretische Physik, ETH Zürich
 
-## 1914--1932: Professor an der Universität Berlin
-Wechsel nach Berlin, wurde dort Professor an der Kaiser-Wilhelm-Gesellschaft.
-Weiterentwicklung der allgemeinen Relativitätstheorie und Engagement in der internationalen Wissenschaftsgemeinschaft.
+## 1911--1912: Ordentlicher Professor, Deutsche Universität Prag
+
+## 1909--1911: Ausserordentlicher Professor, Universität Zürich
+
+## 1908--1909: Privatdozent, Universität Bern
+
+## 1902--1909: Technischer Experte, Eidgenössisches Amt für geistiges Eigentum, Bern
+Prüfung von Patentanmeldungen, vor allem elektrotechnischer Erfindungen; ab 1906 Experte II. Klasse.
+
+# Ausbildung
+
+## 1905: Promotion, Universität Zürich
+Dissertation «Eine neue Bestimmung der Moleküldimensionen» bei Alfred Kleiner.
+
+## 1896--1900: Eidgenössisches Polytechnikum, Zürich
+Diplom als Fachlehrer in mathematischer Richtung.
+
+## 1895--1896: Kantonsschule Aarau
+Maturität.
+
+# Auszeichnungen
+
+## 1929: Max-Planck-Medaille, Deutsche Physikalische Gesellschaft
+
+## 1925: Copley-Medaille, Royal Society, London
 
 ## 1921: Nobelpreis für Physik
-Auszeichnung mit dem Nobelpreis für Physik für seine Erklärung des Fotoelektrischen Effekts.
-Weitere wissenschaftliche Arbeiten zur theoretischen Physik und kosmologischen Forschungen.
+Für seine Verdienste um die theoretische Physik, besonders für die Entdeckung des Gesetzes des photoelektrischen Effekts.
 
-## 1933: Emigration in die USA
-Aufgrund des politischen Klimas im nationalsozialistischen Deutschland floh Einstein in die USA.
-Professor an der Princeton University, wo er bis zu seiner Emeritierung 1955 tätig war.
+# Veröffentlichungen (Auswahl)
 
-## 1939: Brief an Präsident Franklin D. Roosevelt
-Mitwirkung an einem Brief, der die Gefahr eines deutschen Atomprogramms aufzeigte und die Gründung des Manhattan-Projekts anregte.
+## 1916: Die Grundlage der allgemeinen Relativitätstheorie
+Annalen der Physik 49, S. 769–822.
 
-## 1955: Emeritierung und Tod
-Emeritierung als Professor an der Princeton University.
-Tod am 18. April 1955 in Princeton, New Jersey.
+## 1905: Zur Elektrodynamik bewegter Körper
+Annalen der Physik 17, S. 891–921.
 
-# Private Aktivitäten
+## 1905: Über einen die Erzeugung und Verwandlung des Lichtes betreffenden heuristischen Gesichtspunkt
+Annalen der Physik 17, S. 132–148.
 
-## 1879--1894: Kindheit und Jugend
-Geboren am 14. März 1879 in Ulm, Deutschland.
-Wuchs in einer jüdischen Familie auf. Schon früh zeigte er Interesse an Mathematik und Naturwissenschaften.
+# Kenntnisse
 
-## 1896--1900: Studium der Physik und Mathematik
-Studium an der ETH Zürich, wo er sich auf Physik und Mathematik spezialisierte.
-Abschluss als Diplom-Physiker 1900.
+Sprachen
+: Deutsch (Muttersprache), Französisch, Englisch, Italienisch
 
-## 1903: Heirat mit Mileva Marić
-Heirat mit der Physikerin Mileva Marić. Sie hatten zwei Söhne, Hans Albert und Eduard.
+Lehre
+: Vorlesungen in theoretischer Physik in Zürich, Prag und Berlin
 
-## 1919: Scheidung von Mileva Marić
-Scheidung von Mileva Marić nach 16 Jahren Ehe.
-Heirat mit seiner Cousine Elsa Löwenthal.
-
-## 1927: Reise nach Japan und Amerika
-Besuche in Japan und den USA, wo er wissenschaftliche Konferenzen hielt und die Relativitätstheorie verbreitete.
-Auf diesen Reisen etablierte er seinen Ruf als internationaler Wissenschaftler.
-
-## 1939: Flucht aus Deutschland
-Wegen der politischen Lage in Deutschland floh Einstein nach Belgien und dann in die USA.
-Verließ Deutschland, um der Verfolgung durch das Nazi-Regime zu entkommen.
-
-## 1952: Angebot des Präsidenten von Israel
-Wurde das Angebot gemacht, Präsident von Israel zu werden, das er jedoch aus persönlichen Gründen ablehnte.
-
-## 1955: Tod
-Albert Einstein starb am 18. April 1955 in Princeton, New Jersey.
+Interessen
+: Violine, Segeln

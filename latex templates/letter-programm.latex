@@ -16,6 +16,14 @@
 % up to 19mm sideways and 15mm up and down in the envelope; the area that stays in the
 % window in every position is 20-101mm from the left and 54-84mm from the top. The
 % address is set within it, from the text column to 5mm before its right edge: 41.5-96mm.
+%
+% CV (cv: true): the letterhead as for a letter; without an addressee no fold mark and the
+% area of the addressee stays empty. Date of birth (\born) and skills are the first rows of
+% facts below the title, like every definition list: label flush right before the rule at
+% 40mm, text in the text column. Sections are bold headings in the text column; an entry
+% heading "1901--1909: Patentamt Bern" puts the period flush right before the rule at 40mm
+% and the title in the text column, both regular; only sections are bold (see CV below).
+% No photo.
 
 %----------------------------------------------------------------------------------------
 % PARAMETERS %
@@ -24,7 +32,7 @@
 
 % Type (sizes in pt)
 \newcommand{\programmtextsize}{9.5} % text, letterhead, tables
-\newcommand{\programmtitlesize}{11} % title and sender's name, bold
+\newcommand{\programmtitlesize}{9.5} % title and sender's name, bold
 \newcommand{\programmnotesize}{8} % footnotes
 \newlength{\programmline}\setlength{\programmline}{13pt} % baseline grid: one line
 \newlength{\programmrag}\setlength{\programmrag}{10mm} % text is set ragged right; TeX hyphenates only where a line would end further from the column edge
@@ -121,8 +129,6 @@ $else$
 \input{\string~/.pandoc/templates/user_variables_definition.tex}%Mac
 %\input{\string~/AppData/Roaming/pandoc/templates/user_variables_definition.tex}%Windows
 $endif$
-  % or inside local tex directory:
-%\usepackage{user_variables_definition}
 \providecommand{\zipcity}{\zipcode\nobreakspace\city} % fallback for variable files without \zipcity
 \providecommand{\printifset}[2]{\ifdefined#1\ifx#1\empty\else#2\fi\fi}
 
@@ -317,6 +323,25 @@ BoldItalicFont = Gerstner Programm Bold Italic.otf]
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 % label at 40mm, text at 53mm (each + inset), like the invoice columns
 \setlist{leftmargin=\programmlistindent, labelindent=0pt, labelwidth=\programmlabelwidth, labelsep=0pt, align=left, topsep=0pt, partopsep=0pt, itemsep=0pt}
+% Definition lists ("Label" and ": text" below it): rows of label and text, set like the
+% reference and date. The label is flush right two insets before the text column, in the
+% column 10-40mm (a long label wraps onto more lines), the text in the text column. Rows
+% follow on consecutive lines; a row takes at least as many lines as its label.
+\newlength{\programmfactlabelwidth}
+\setlength{\programmfactlabelwidth}{\dimexpr\programmcolquantity-\programmmarginleft-2\programminset\relax}
+\newsavebox{\programmfactbox}
+\newcount\programmfactlines % lines of the current row's label
+\setlist[description]{leftmargin=0pt, itemindent=0pt, labelwidth=0pt, labelsep=0pt, parsep=0pt, font=\normalfont}
+\renewcommand{\descriptionlabel}[1]{%
+  \sbox{\programmfactbox}{\parbox[t]{\programmfactlabelwidth}{\leftskip=0pt plus 1fil\rightskip=0pt\parfillskip=0pt\strut#1\unskip\strut}}% flush right (\unskip: the fill enumitem puts after the label); hyphenated only where a word is wider than the column
+  \programmsetlines{\global\programmfactlines}{\programmfactbox}%
+  \llap{\raisebox{0pt}[\ht\programmfactbox][0pt]{\usebox{\programmfactbox}}\hspace{2\programminset}}}
+\newcommand{\programmfactpad}{% after a row: empty lines up to the label's last line
+  \par
+  \ifnum\prevgraf<\programmfactlines \vskip\numexpr\programmfactlines-\prevgraf\relax\programmline \fi
+  \global\programmfactlines=0 }
+\AtBeginEnvironment{description}{\let\programmitem\item \def\item{\programmfactpad\programmitem}}
+\AtEndEnvironment{description}{\programmfactpad}
 
 % TABLES in the body %
 \setlength\heavyrulewidth{\programmrule}
@@ -404,6 +429,10 @@ $endif$
     \programmrunninghead\\\thepage\,/\,\pageref{LastPage}}}%
 }
 
+% A letter is mailed (window, fold mark); a CV only if it has an addressee
+\newif\ifprogrammmailed
+\programmmailedtrue
+$if(cv)$$if(to)$$else$\programmmailedfalse$endif$$endif$
 % Fold mark for the second fold (the rule under the title lies on the first fold)
 \newcommand{\programmfoldmarkrule}{\hrulefrom{0pt}{\programmfoldmark}{2\programmfold}}
 
@@ -448,7 +477,7 @@ $if(grid)$
     \gridcolumn{\programmcolprice}%
     \gridcolumn{\programmcoltotal}%
     \gridcolumn{\programmcolright}}%
-  \ifnum\value{page}=1
+  \ifprogrammmailed\ifnum\value{page}=1
     {\color{programmzone}%
       \at{\programmleftleft}{\programmwindowinnerbottom}{\color{programmzone!12}% address field
         \rule{\programmaddresswidth}{\dimexpr\programmwindowinnerbottom-\programmaddresstop\relax}}%
@@ -457,6 +486,7 @@ $if(grid)$
       \gridlabel{\programmwindowouterleft+1mm}{\programmwindowoutertop+3mm}{\progde{Fenster C5/6 links, alle Lagen des Briefbogens}{Window C5/6 left, all positions of the sheet}}%
       \gridlabel{\programmwindowinnerleft+1mm}{\programmwindowinnerbottom+3.5mm}{\progde{in jeder Lage im Fenster}{in the window in every position}}%
       \gridlabel{\programmleftleft+1mm}{\programmaddresstop-.3mm}{\progde{Adressfeld}{Address field}}}%
+  \fi
   \fi
 }
 $else$
@@ -470,9 +500,9 @@ $endif$
       \programmletterhead
       \programmreferences
       \programmaddressee
+      \ifprogrammmailed\programmfoldmarkrule\fi
       \programmtitleblock
       \programmfooter
-      \programmfoldmarkrule
       \programmgrid{\programmtitlerule}%
     \else
       \programmcontinuation
@@ -588,10 +618,100 @@ $endif$
 
 % "---" in the Markdown starts a new page: pandoc writes it as
 % \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}, so that rule becomes a page break
+\newcommand{\manualpagebreak}{\newpage}
 \NewCommandCopy{\originalrule}{\rule}
 \RenewDocumentCommand{\rule}{O{0pt} m m}{%
-  \ifdim\dimexpr#2\relax=0.5\linewidth \ifdim\dimexpr#3\relax=0.5pt \newpage\else\originalrule[#1]{#2}{#3}\fi
+  \ifdim\dimexpr#2\relax=0.5\linewidth \ifdim\dimexpr#3\relax=0.5pt \manualpagebreak\else\originalrule[#1]{#2}{#3}\fi
   \else\originalrule[#1]{#2}{#3}\fi}
+
+$if(cv)$
+%----------------------------------------------------------------------------------------
+% CV %
+\makeatletter
+% The date of birth (\born) and the skills (YAML "skills") are the first rows of facts,
+% directly below the title; more facts are definition lists in the body (see LISTS)
+\newif\ifprogrammcvfacts
+\newcommand{\programmcvfacts}{%
+  \printifset{\born}{\programmcvfactstrue}%
+$if(skills)$
+  \programmcvfactstrue
+$endif$
+  \ifprogrammcvfacts
+    \begin{description}\tightlist
+    \printifset{\born}{\item[\progde{Geboren}{Born}] \born}
+$if(skills)$
+    \item[\progde{Kenntnisse}{Skills}] $skills$
+$endif$
+    \end{description}
+  \fi}
+
+% Headings: a section ("#") is a bold line in the text column. An entry ("##") is set like
+% the reference and date: "1901--1909: Patentamt Bern" puts the period flush right before
+% the rule at 40mm, with tabular figures, and the title in the text column, both in the
+% regular weight; a heading without ": " is set in the text column. Only sections are bold.
+% One empty line above each, the text follows on the next line.
+\newcommand{\cvsectiontitle}[1]{\strut#1}
+\newcommand{\cventrytitle}[1]{\in@{: }{#1}\ifin@\cv@entrysplit#1\@nil\else\strut#1\fi}
+\def\cv@entrysplit#1: #2\@nil{\programmreflabel{\mdseries\programmtabular#1}\strut#2}
+\titleformat{\section}{\normalfont\bfseries\programmheadset}{}{0pt}{\cvsectiontitle}
+\titleformat{\subsection}{\normalfont\programmheadset}{}{0pt}{\cventrytitle}
+
+% An entry (an entry heading with the text up to the next heading) moves to the next page if
+% it does not fit on the current one; only an entry longer than a page breaks. A page that
+% continues a section starts with the section's heading, and if it continues an entry also
+% with the entry's heading, each followed by "(Fortsetzung)"; not after a manual page break
+% ("---"), which ends the section and entry.
+\newmarks\cvsectionmark % heading of the current section, empty between sections
+\newmarks\cventrymark % heading of the current entry, empty between entries
+\newcommand{\cventryend}{\par\marks\cventrymark{}\if@nobreak\else\filbreak\fi} % not directly after a heading
+\NewCommandCopy{\cvsection}{\section}
+\NewCommandCopy{\cvsubsection}{\subsection}
+% directly after an entry heading without text (\if@nobreak), the next heading gets its empty
+% line back; directly after a section heading, the first entry follows without one
+\newif\ifcvaftersection
+\newcommand{\cvafterheading}{\par\if@nobreak\vskip\programmline\@nobreakfalse\fi}
+\RenewDocumentCommand{\section}{s o m}{\par\marks\cvsectionmark{}\cvafterheading\cventryend
+  \IfBooleanTF{#1}{\cvsection*{#3}}{\IfNoValueTF{#2}{\cvsection{#3}}{\cvsection[#2]{#3}}}%
+  \marks\cvsectionmark{\unexpanded{#3}}\global\cvaftersectiontrue}
+\RenewDocumentCommand{\subsection}{s o m}{\ifcvaftersection\else\cvafterheading\fi\global\cvaftersectionfalse\cventryend
+  \IfBooleanTF{#1}{\cvsubsection*{#3}}{\IfNoValueTF{#2}{\cvsubsection{#3}}{\cvsubsection[#2]{#3}}}%
+  \marks\cventrymark{\unexpanded{#3}}}
+\AtEndDocument{\par\marks\cvsectionmark{}\cventryend}
+\renewcommand{\manualpagebreak}{\par\marks\cvsectionmark{}\marks\cventrymark{}\newpage}
+
+% The repeated headings are set in \cvheadbox, one grid line each (as at the top of a page:
+% the first baseline \topskip below the box top), and put above the text of the next page,
+% whose text area is that many lines shorter
+\newbox\cvheadbox
+\newif\ifcvcontinued
+\newcommand{\cvcontinued}{\progde{(Fortsetzung)}{(continued)}}
+\newcommand{\cvheadline}[2]{% format, heading
+  \noindent{\normalfont\programmheadset#1{#2 \cvcontinued}}\par}
+\newcommand{\cvcontinuedheading}[2]{% section heading, entry heading (each may be empty)
+  \global\setbox\cvheadbox\vbox{%
+    \programmsize\hsize\textwidth\linewidth\textwidth\@totalleftmargin\z@\leftskip\z@\parskip\z@\lineskiplimit-\maxdimen % full width, also when the page broke in a list
+    \hrule\@height\z@
+    \kern\dimexpr\topskip-\ht\strutbox\relax
+    \if\relax\detokenize{#1}\relax\else\cvheadline{\bfseries\cvsectiontitle}{#1}\fi
+    \if\relax\detokenize{#2}\relax\else\cvheadline{\cventrytitle}{#2}\fi}%
+  \global\setbox\cvheadbox\vbox to\dimexpr\ht\cvheadbox+\dp\cvheadbox\relax{\unvbox\cvheadbox\vss}% a whole number of lines
+  \global\cvcontinuedtrue}
+\newcommand{\cvcontinuedfrommarks}{%
+  \edef\cvnext{\noexpand\cvcontinuedheading{\unexpanded\expandafter{\cvsectionnow}}{\unexpanded\expandafter{\cventrynow}}}%
+  \cvnext}
+\apptocmd{\@opcol}{%
+  \edef\cvsectionnow{\unexpanded\expandafter{\botmarks\cvsectionmark}}%
+  \edef\cventrynow{\unexpanded\expandafter{\botmarks\cventrymark}}%
+  \ifx\cvsectionnow\@empty \ifx\cventrynow\@empty \else \cvcontinuedfrommarks \fi
+  \else \cvcontinuedfrommarks \fi}{}{}
+\apptocmd{\@startcolumn}{\ifcvcontinued\global\advance\@colroom-\ht\cvheadbox\fi}{}{}
+\pretocmd{\@makecol}{%
+  \ifcvcontinued
+    \setbox\@cclv\vbox{\box\cvheadbox\unvbox\@cclv}%
+    \global\cvcontinuedfalse
+  \fi}{}{}
+\makeatother
+$endif$
 
 %----------------------------------------------------------------------------------------
 
@@ -613,6 +733,9 @@ $endif$
 \par\prevdepth=.3\programmline % longtable drops the depth of its last row; restore it so the text follows on the grid
 $else$
 \firstpagestart
+$endif$
+$if(cv)$
+\programmcvfacts
 $endif$
 $body$
 

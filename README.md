@@ -49,20 +49,6 @@ Change the corresponding variables to your individual data:
 
 ``custom_author: true`` inside the [YAML header of the input file](#markdown-input-file) overwrites the path for user variables to the input directory, i.e. the Markdown file. This allows the definition of custom variables for special usecases, or if you want to have the variables stay with the input file in general.
 
-### Inside Tex Directory
-
-The variables can also be defined with a custom package inside your tex directory. This makes the user variables independent of your input directory.
-
-#### Installation
-
-1. **Copy** the folder ``/user_variables_definition`` inside ``/latex templates`` to your tex directory (under ``texmf/`` or ``texmf-local/``): ``tex/latex/``[^1]
-
-2. **Update** your TeX index. For TeX Live, run: ``texhash``
-
-3. **Add**/uncomment ``\usepackage{user_variables_definition}`` and **remove**/comment ``$if(custom_author)$\input{user_variables_definition}$else$\input{\string~/AppData/Roaming/pandoc/templates/user_variables_definition.tex}%Windows$endif$`` in the selected Latex template.
-
-[^1]: see [LaTeX/Installing Extra Packages](https://en.wikibooks.org/wiki/LaTeX/Installing_Extra_Packages) for general information on installing custom packages.
-
 ## Fonts
 
 Custom high-quality fonts are used for typesetting:
@@ -208,13 +194,15 @@ to: addressee
   | Washington, D.C."]
 invoice: include bank account information before complimentary close [true,false]
 reference: reference code, set after the date [e.g. "Nr. 2023.12.0004"]
-cv: inserts author info and changes layout accordingly [true,false]
-skills: inserts author´s skills info [e.g. "English C1"]
+cv: sets the file as a CV: name, address, born, contact, skills and photo (\portraitpath) at the top [true,false]
+skills: skills, below the contact [e.g. "Sprachen: Deutsch, Englisch (C1)"]
 ```
+
+In a CV, ``\born`` (date and place of birth, from the user variables) is set as "Geboren: …" in the head. Facts are definition lists (``Label``, then ``: text`` on the next line), set like entry headings: the label between rules, the text directly below it. Entry headings (``## 1901--1909: Patentamt Bern``) and sections (``#``) are set as framed headings. The same file works with ``letter-programm.latex`` (see below), e.g. ``examples/cv_example.md``.
 
 Invoice items, VAT and terms of payment are written in the YAML header the same way as for ``letter-programm.latex`` (see below), so one invoice file works with both templates. The items are set as a table before the body text. A Markdown table in the body still works too.
 
-``examples/letter_example.md`` and ``examples/invoice_example.md`` are the examples for both letter templates.
+``examples/letter_example.md``, ``examples/invoice_example.md`` and ``examples/cv_example.md`` are the examples for both letter templates.
 
 ### letter-programm.latex
 
@@ -249,6 +237,39 @@ vat-label: label of the VAT line [default "MWST" / "VAT"]
 terms: terms of payment [default "Zahlbar innert 30 Tagen ohne Abzug."]
 ```
 
+With ``cv: true`` the same file as for ``letter.latex`` is set as a CV, built from two kinds of rows, both set like the reference and date: a label flush right before the rule at 40 mm, the text in the text column. Name, address and contact are in the letterhead; without an addressee (``to``) the addressee's area stays empty and there is no fold mark. The template sets no photo.
+
+- **Periods**: an entry heading such as ``## 1901--1909: Patentamt Bern`` sets the period as the label and the title in the regular weight (only sections are bold); its description follows below. A heading without ``: `` is set in the text column only.
+- **Facts**: a definition list, one row per term. ``\born`` (date and place of birth, from the user variables) and ``skills`` are the first rows, directly below the title. A long label wraps onto more lines.
+
+Sections (``#``) are bold headings in the text column. An entry moves to the next page as a whole if it fits there; a page that continues a section starts with its heading, and with the entry's heading if an entry continues, each with "(Fortsetzung)" / "(continued)". A manual page break (``---``) ends the section, e.g. before a new one such as "Work samples".
+
+```markdown
+# Berufliche Tätigkeit
+
+## 1914--1932: Professor an der Universität Berlin
+Weiterentwicklung der allgemeinen Relativitätstheorie.
+
+# Kenntnisse
+
+Sprachen
+: Deutsch (Muttersprache), Englisch (C1)
+
+Software
+: LaTeX, Python
+
+# Persönliches
+
+Interessen
+: Violine, Segeln
+```
+
+```yaml
+cv: true
+skills: skills, the first fact row after \born [line block, e.g. " |
+  | Sprachen: Deutsch, Englisch (C1)"]
+```
+
 ## Scripting
 
 The Bash script ``pandoc_convert.sh`` inside ``/script`` converts from and to the common formats ``.pdf``, ``.docx`` and ``.icml``. It allows easy control over file conversion for various formats while automating common Pandoc tasks and setting necessary arguments.
@@ -256,21 +277,9 @@ It prompts the user for an input file path, output format, desired template (if 
 
 ### Setup
 
-1. Setup default default template path, template (e.g. ``linear.latex``) and pdf-engine (e.g. lualatex) of ``pandoc_convert.sh``.
+``setup.sh`` installs the script as the ``pandoc_convert`` command (step 6). The default template path, template and PDF engine are set at the top of ``pandoc_convert.sh``.
 
-2. To make the script executable, run the following command:
-
-```bash
-chmod +x pandoc_convert.sh
-```
-
-3.  Optionally, move the script to a location in your system's PATH (e.g., /usr/local/bin) so it can be run from anywhere:
-
-```bash
-sudo mv pandoc_convert.sh /usr/local/bin/pandoc_convert
-```
-
-4. Run the script from the terminal:
+Run it from the terminal:
 
 ```
 pandoc_convert
