@@ -576,7 +576,7 @@ $endif$
 %----------------------------------------------------------------------------------------
 
 \RaggedRight
-\gridbar\barfill{\color{white}$title$\hfill{\fontsize{7}{9}\info\selectfont $date$$if(reference)$, $reference$$endif$}}\par
+\gridbar\barfill{\color{white}$title$\hfill{\fontsize{7}{9}\info\selectfont $date$$if(reference)$ | $reference$$endif$}}\par
 \vspace{\gridstep}
 
 %----------------------------------------------------------------------------------------
